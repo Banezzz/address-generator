@@ -1,3 +1,5 @@
+import { hasPersistentStore, readStorageJson, writeStorageJson } from '../services/storage.js'
+
 const WINDOW_MS = 60_000
 const DEFAULT_LIMIT = 24
 const DEFAULT_KV_THRESHOLD = 12
@@ -67,12 +69,12 @@ function consumeMemory (key, now, limit) {
 }
 
 async function syncKvStamps (env, key, localStamps, now) {
-  if (!env?.ADDRESS_CACHE?.get || !env?.ADDRESS_CACHE?.put) {
+  if (!hasPersistentStore(env)) {
     return null
   }
 
   try {
-    const raw = await env.ADDRESS_CACHE.get(key, 'json')
+    const raw = await readStorageJson(env, key, { now })
     const byIsolate = normalizeKvBuckets(raw)
     byIsolate[getIsolateId()] = localStamps
 
@@ -89,7 +91,7 @@ async function syncKvStamps (env, key, localStamps, now) {
       }
     }
 
-    await env.ADDRESS_CACHE.put(key, JSON.stringify(nextBuckets), { expirationTtl: 60 })
+    await writeStorageJson(env, key, nextBuckets, { ttlSeconds: 60, now })
     return total
   } catch {
     return null

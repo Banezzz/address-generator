@@ -1,5 +1,6 @@
 import { defaultRandom, randomIndex } from '../formatters.js'
 import { extractStreetSignature, hashSeenValue } from '../seenHash.js'
+import { readStorageJson, writeStorageJson } from '../storage.js'
 
 const CACHE_VERSION = 3
 const CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
@@ -40,8 +41,8 @@ export function resolveAddressShard (clientId = '', shardCount = SHARD_COUNT) {
 
 export async function readCachedHits (env, regionId, subregionId, shardId = 0) {
   const key = cacheKey(regionId, subregionId, shardId)
-  const fromKv = await readKvJson(env, key)
-  const raw = Array.isArray(fromKv) ? fromKv : (memoryCache.get(key) || [])
+  const fromStore = await readStorageJson(env, key)
+  const raw = Array.isArray(fromStore) ? fromStore : (memoryCache.get(key) || [])
   const valid = raw.filter(hit => isValidCachedHit(hit, regionId, subregionId))
   memoryCache.set(key, valid)
   return valid
@@ -73,7 +74,7 @@ export async function writeCachedHit (env, regionId, subregionId, address, shard
   ].slice(0, MAX_HITS)
 
   memoryCache.set(key, next)
-  await writeKvJson(env, key, next, CACHE_TTL_SECONDS)
+  await writeStorageJson(env, key, next, { ttlSeconds: CACHE_TTL_SECONDS })
   return next
 }
 
@@ -219,28 +220,4 @@ function cacheKey (regionId, subregionId, shardId = 0) {
   const shard = normalizeShardId(shardId)
   const base = `hits:v${CACHE_VERSION}:${regionId}:${subregionId || 'any'}`
   return shard === 0 ? base : `${base}:s${shard}`
-}
-
-async function readKvJson (env, key) {
-  if (!env?.ADDRESS_CACHE?.get) {
-    return null
-  }
-
-  try {
-    return await env.ADDRESS_CACHE.get(key, 'json')
-  } catch {
-    return null
-  }
-}
-
-async function writeKvJson (env, key, value, expirationTtl) {
-  if (!env?.ADDRESS_CACHE?.put) {
-    return
-  }
-
-  try {
-    await env.ADDRESS_CACHE.put(key, JSON.stringify(value), { expirationTtl })
-  } catch {
-    // Cache writes are best-effort and must not fail generation.
-  }
 }

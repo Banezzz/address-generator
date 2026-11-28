@@ -1,6 +1,7 @@
 import { generateAddress } from './address.js'
 import { SHARD_COUNT, WARM_POOL_TARGET, readCachedHits } from './address/addressCache.js'
 import { defaultRandom } from './formatters.js'
+import { pruneExpiredRateLimitEntries } from './storage.js'
 
 const CRON_INTERVAL_MS = 10 * 60 * 1000
 const CRON_ROTATION_MS = 60 * 60 * 1000
@@ -49,6 +50,7 @@ export async function runScheduledCacheWarm ({
   const timestamp = Number.isFinite(scheduledTime) ? scheduledTime : Date.now()
   const tick = Math.max(0, Math.floor(timestamp / CRON_INTERVAL_MS))
   const startLinearSlot = (tick * safeMaxCalls) % totalSlots
+  await pruneExpiredRateLimitEntries(env, { now: timestamp })
 
   const warmed = []
   const skipped = []

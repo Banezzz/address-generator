@@ -8,9 +8,11 @@ preview_urls = false
 pattern = "addygen.banez.de"
 custom_domain = true
 
-[[kv_namespaces]]
-binding = "ADDRESS_CACHE"
-id = "b5cb2f5a22b449ceb0582adfce0c6a74"
+[[d1_databases]]
+binding = "ADDRESS_DB"
+database_name = "addygen-cache"
+database_id = "b0578ebe-e242-466a-bfba-031dcc245632"
+migrations_dir = "migrations"
 
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["*/15 * * * *"]
