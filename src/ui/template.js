@@ -55,6 +55,8 @@ export function renderApp ({ regionConfig, regionId, subregionId, address, profi
   const addressRows = buildServerAddressRows({ regionConfig, address })
   const assets = getAssetManifest()
   const headingSuffix = subregionId ? ` · ${subregionId}` : ''
+  const currentSubregion = subregionId || ''
+  const hasExactPreset = QUICK_PRESETS.some(preset => preset.id === regionId && preset.subregion === currentSubregion)
 
   return `<!DOCTYPE html>
   <html lang="zh-CN">
@@ -92,11 +94,17 @@ export function renderApp ({ regionConfig, regionId, subregionId, address, profi
 
       <main class="app-shell">
         <section class="control-bar" aria-label="地区选择与生成控制">
-          <div class="preset-tabs" role="group" aria-label="常用地区">
-            ${QUICK_PRESETS.map(preset => {
-              const active = preset.id === regionId && (!preset.subregion || preset.subregion === subregionId)
-              return `<button type="button" class="preset-tab${active ? ' active' : ''}" data-action="select-preset" data-region="${escapeHtml(preset.id)}" data-subregion="${escapeHtml(preset.subregion)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(preset.label)}</button>`
-            }).join('')}
+          <div class="preset-bar">
+            <div class="preset-bar-main">
+              <span class="preset-caption">最近常用</span>
+              <div class="preset-tabs" id="presetTabs" role="group" aria-label="最近常用地区">
+                ${QUICK_PRESETS.map(preset => {
+                  const active = preset.id === regionId && (hasExactPreset ? preset.subregion === currentSubregion : preset.subregion === '')
+                  return `<button type="button" class="preset-tab${active ? ' active' : ''}" data-action="select-preset" data-region="${escapeHtml(preset.id)}" data-subregion="${escapeHtml(preset.subregion)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(preset.label)}</button>`
+                }).join('')}
+              </div>
+            </div>
+            <button class="btn-link preset-reset" type="button" id="resetPresetsBtn" data-action="reset-presets" hidden>重置</button>
           </div>
 
           <form id="generatorForm" class="toolbar" method="GET" action="/">

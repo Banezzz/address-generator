@@ -338,6 +338,36 @@ export function getStyles () {
       margin-bottom: 20px;
     }
 
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .preset-bar-main {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .preset-caption {
+      font-size: 11.5px;
+      color: var(--faint);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .preset-reset {
+      flex: none;
+    }
+
+    .preset-reset[hidden] {
+      display: none;
+    }
+
     .preset-tabs {
       display: flex;
       align-items: center;
