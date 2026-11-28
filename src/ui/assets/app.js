@@ -3,9 +3,27 @@ export function getClientScript () {
 const SAVED_ADDRESSES_KEY = 'saved-addresses-v2';
 const LIVE_INBOX_KEY = 'live-temp-inbox-v2';
 const SEEN_HISTORY_KEY = 'seen-history-v2';
+const PRESET_USAGE_KEY = 'addygen-preset-usage-v1';
 const THEME_KEY = 'addygen-theme';
 const MAX_SEEN_PER_BUCKET = 36;
 const MAX_SEEN_NAMES = 24;
+const MAX_STORED_PRESETS = 32;
+const MAX_VISIBLE_PRESETS = 12;
+const TRANSIENT_REGION_UPGRADE_MS = 8000;
+const DEFAULT_PRESETS = [
+  { regionId: 'US', subregionId: '', label: '美国' },
+  { regionId: 'US_TAX_FREE', subregionId: 'DE', label: '免税州 DE' },
+  { regionId: 'US_TAX_FREE', subregionId: 'OR', label: '免税州 OR' },
+  { regionId: 'TR', subregionId: '', label: '土耳其' },
+  { regionId: 'IN', subregionId: '', label: '印度' },
+  { regionId: 'HK', subregionId: '', label: '香港' },
+  { regionId: 'SG', subregionId: '', label: '新加坡' },
+  { regionId: 'JP', subregionId: '', label: '日本' },
+  { regionId: 'KR', subregionId: '', label: '韩国' },
+  { regionId: 'TW', subregionId: '', label: '台湾' },
+  { regionId: 'TH', subregionId: '', label: '泰国' },
+  { regionId: 'VN', subregionId: '', label: '越南' }
+];
 
 const payload = readPayload();
 const regionConfigMap = Object.fromEntries((payload.regionConfigs || []).map(function (region) {
@@ -18,6 +36,8 @@ const state = {
   copyToastTimerId: null,
   generateController: null,
   inboxPollTimerId: null,
+  transientRegionTouch: null,
+  pendingSubregionUpgrade: false,
   lastFullName: payload.profile && payload.profile.fullNameLatin ? payload.profile.fullNameLatin : ''
 };
 
@@ -27,6 +47,7 @@ function init() {
   initTheme();
   recordInitialHistory();
   syncSelectionControlsFromUrl();
+  recordInitialPresetFromUrl();
   bindSelectionControls();
   bindFormSubmit();
   bindDocumentActions();
@@ -37,12 +58,18 @@ function init() {
   renderIdentityGrid();
   renderSavedAddresses();
   renderInbox();
-  updatePresetActiveState();
+  renderPresetTabs();
 
   window.addEventListener('pageshow', function () {
     setGeneratingState(false);
     syncSelectionControlsFromUrl();
-    updatePresetActiveState();
+    renderPresetTabs();
+  });
+
+  window.addEventListener('storage', function (event) {
+    if (!event || event.key === PRESET_USAGE_KEY) {
+      renderPresetTabs();
+    }
   });
 }
 
@@ -324,6 +351,12 @@ function handleAction(event, target) {
   if (action === 'select-preset') {
     event.preventDefault();
     selectPreset(target.getAttribute('data-region') || 'US', target.getAttribute('data-subregion') || '');
+    return;
+  }
+
+  if (action === 'reset-presets') {
+    event.preventDefault();
+    resetPresetUsage();
     return;
   }
 
@@ -612,19 +645,263 @@ function ensureSubregionSync(preferredSubregion) {
   return nextSubregion;
 }
 
+function isValidPresetSubregion(regionId, subregionId) {
+  if (!subregionId) {
+    return true;
+  }
+  return getSubregionOptionsForRegion(regionId).some(function (option) {
+    return option.id === subregionId;
+  });
+}
+
+function sortPresetUsageList(list) {
+  return list.slice().sort(function (a, b) {
+    return (b.count - a.count) || (b.lastUsedAt - a.lastUsedAt);
+  });
+}
+
+function getPresetUsageList() {
+  try {
+    var raw = localStorage.getItem(PRESET_USAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    var parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    var byKey = {};
+    var normalized = [];
+    parsed.forEach(function (entry) {
+      if (!entry || typeof entry !== 'object') {
+        return;
+      }
+      var regionId = entry.regionId || '';
+      if (!regionConfigMap[regionId]) {
+        return;
+      }
+      var subregionId = entry.subregionId || '';
+      if (!isValidPresetSubregion(regionId, subregionId)) {
+        return;
+      }
+      var key = regionId + ':' + subregionId;
+      if (byKey[key]) {
+        return;
+      }
+      byKey[key] = true;
+      var rawCount = Math.floor(Number(entry.count) || 1);
+      var count = Math.max(1, Math.min(999999, rawCount));
+      var lastUsedAt = Number(entry.lastUsedAt) || 0;
+      normalized.push({
+        regionId: regionId,
+        subregionId: subregionId,
+        count: count,
+        lastUsedAt: lastUsedAt
+      });
+    });
+    return sortPresetUsageList(normalized).slice(0, MAX_STORED_PRESETS);
+  } catch (error) {
+    return [];
+  }
+}
+
+function setPresetUsageList(list) {
+  try {
+    localStorage.setItem(PRESET_USAGE_KEY, JSON.stringify(list));
+  } catch (error) {}
+}
+
+function recordPresetUsage(regionId, subregionId, options) {
+  if (!regionId || !regionConfigMap[regionId]) {
+    return;
+  }
+
+  var subId = isValidPresetSubregion(regionId, subregionId) ? (subregionId || '') : '';
+  var list = getPresetUsageList();
+  var now = Date.now();
+
+  if (subId && options && options.upgradeFromEmptySubregion) {
+    list = list.reduce(function (acc, entry) {
+      if (entry.regionId === regionId && entry.subregionId === '') {
+        var remaining = entry.count - 1;
+        if (remaining > 0) {
+          acc.push({
+            regionId: entry.regionId,
+            subregionId: '',
+            count: remaining,
+            lastUsedAt: entry.lastUsedAt
+          });
+        }
+        return acc;
+      }
+      acc.push(entry);
+      return acc;
+    }, []);
+  }
+
+  var found = false;
+  list = list.map(function (entry) {
+    if (entry.regionId === regionId && entry.subregionId === subId) {
+      found = true;
+      return {
+        regionId: regionId,
+        subregionId: subId,
+        count: Math.min(999999, entry.count + 1),
+        lastUsedAt: now
+      };
+    }
+    return entry;
+  });
+
+  if (!found) {
+    list.push({
+      regionId: regionId,
+      subregionId: subId,
+      count: 1,
+      lastUsedAt: now
+    });
+  }
+
+  setPresetUsageList(sortPresetUsageList(list).slice(0, MAX_STORED_PRESETS));
+  renderPresetTabs();
+}
+
+function recordInitialPresetFromUrl() {
+  var urlParams = new URLSearchParams(window.location.search);
+  if (!urlParams.has('region') || !payload.regionId) {
+    return;
+  }
+  var requestedSub = urlParams.has('subregion') ? (urlParams.get('subregion') || '') : '';
+  recordPresetUsage(payload.regionId, requestedSub);
+}
+
+function resetPresetUsage() {
+  try {
+    localStorage.removeItem(PRESET_USAGE_KEY);
+  } catch (error) {}
+  state.transientRegionTouch = null;
+  state.pendingSubregionUpgrade = false;
+  renderPresetTabs();
+  showMessage('已重置常用快捷栏');
+}
+
+function formatPresetLabel(regionId, subregionId) {
+  var baseName = regionId === 'US_TAX_FREE'
+    ? '免税州'
+    : ((regionConfigMap[regionId] && regionConfigMap[regionId].nativeLabel) || regionId);
+  if (!subregionId) {
+    return baseName;
+  }
+  if (subregionId.length <= 3) {
+    return baseName + ' ' + subregionId;
+  }
+
+  var options = getSubregionOptionsForRegion(regionId);
+  var matched = null;
+  for (var i = 0; i < options.length; i += 1) {
+    if (options[i].id === subregionId) {
+      matched = options[i];
+      break;
+    }
+  }
+  var shortSub = matched && matched.label
+    ? matched.label.split('/')[0].trim().replace(/\s+Area$/i, '')
+    : subregionId;
+  return baseName + ' ' + shortSub;
+}
+
+function buildVisiblePresets(usedList) {
+  var result = [];
+  var seen = {};
+
+  usedList.forEach(function (entry) {
+    var key = entry.regionId + ':' + entry.subregionId;
+    if (seen[key] || result.length >= MAX_VISIBLE_PRESETS) {
+      return;
+    }
+    seen[key] = true;
+    result.push({
+      regionId: entry.regionId,
+      subregionId: entry.subregionId,
+      label: formatPresetLabel(entry.regionId, entry.subregionId),
+      count: entry.count
+    });
+  });
+
+  DEFAULT_PRESETS.forEach(function (entry) {
+    var key = entry.regionId + ':' + entry.subregionId;
+    if (seen[key] || result.length >= MAX_VISIBLE_PRESETS) {
+      return;
+    }
+    seen[key] = true;
+    result.push({
+      regionId: entry.regionId,
+      subregionId: entry.subregionId,
+      label: entry.label,
+      count: 0
+    });
+  });
+
+  return result;
+}
+
+function renderPresetTabs() {
+  var container = document.getElementById('presetTabs');
+  var usedList = getPresetUsageList();
+  var resetBtn = document.getElementById('resetPresetsBtn');
+
+  if (resetBtn) {
+    if (usedList.length === 0) {
+      resetBtn.hidden = true;
+      resetBtn.setAttribute('hidden', '');
+    } else {
+      resetBtn.hidden = false;
+      resetBtn.removeAttribute('hidden');
+    }
+  }
+
+  if (!container) {
+    return;
+  }
+
+  var presets = buildVisiblePresets(usedList);
+  container.innerHTML = presets.map(function (entry) {
+    var titleAttr = entry.count ? (' title="已使用 ' + String(entry.count) + ' 次"') : '';
+    return '<button type="button" class="preset-tab" data-action="select-preset" data-region="' +
+      escapeForHtml(entry.regionId) + '" data-subregion="' + escapeForHtml(entry.subregionId) +
+      '" aria-pressed="false"' + titleAttr + '>' + escapeForHtml(entry.label) + '</button>';
+  }).join('');
+
+  updatePresetActiveState();
+}
+
 function updatePresetActiveState() {
   var selection = getCurrentSelection();
   var buttons = document.querySelectorAll('.preset-tab[data-action="select-preset"]');
+  var currentSub = selection.subregionId || '';
+  var hasExact = false;
+
   buttons.forEach(function (btn) {
     var presetRegion = btn.getAttribute('data-region') || '';
     var presetSubregion = btn.getAttribute('data-subregion') || '';
-    var active = presetRegion === selection.regionId && (!presetSubregion || presetSubregion === selection.subregionId);
+    if (presetRegion === selection.regionId && presetSubregion === currentSub) {
+      hasExact = true;
+    }
+  });
+
+  buttons.forEach(function (btn) {
+    var presetRegion = btn.getAttribute('data-region') || '';
+    var presetSubregion = btn.getAttribute('data-subregion') || '';
+    var active = presetRegion === selection.regionId &&
+      (hasExact ? presetSubregion === currentSub : presetSubregion === '');
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', active ? 'true' : 'false');
   });
 }
 
 function selectPreset(regionId, subregionId) {
+  state.transientRegionTouch = null;
+  state.pendingSubregionUpgrade = false;
   applySelection(regionId, subregionId || '');
   syncSelectionUrl(regionId, subregionId || '');
   updatePresetActiveState();
@@ -634,6 +911,11 @@ function selectPreset(regionId, subregionId) {
 async function generateCurrent(forceRefresh) {
   ensureSubregionSync();
   var selection = getCurrentSelection();
+  var upgradeEmpty = Boolean(state.pendingSubregionUpgrade);
+  state.pendingSubregionUpgrade = false;
+  recordPresetUsage(selection.regionId || 'US', selection.subregionId || '', {
+    upgradeFromEmptySubregion: upgradeEmpty
+  });
   syncSelectionUrl(selection.regionId, selection.subregionId);
   updatePresetActiveState();
 
@@ -890,6 +1172,10 @@ function syncSelectionUrl(regionId, subregionId) {
 
 function changeRegion(regionId) {
   var nextSubregion = renderSubregionOptions(regionId, '');
+  state.transientRegionTouch = nextSubregion === ''
+    ? { regionId: regionId, at: Date.now() }
+    : null;
+  state.pendingSubregionUpgrade = false;
   syncSelectionUrl(regionId, nextSubregion);
   updatePresetActiveState();
   generateCurrent(false);
@@ -897,6 +1183,13 @@ function changeRegion(regionId) {
 
 function changeSubregion(subregionId) {
   var selection = getCurrentSelection();
+  state.pendingSubregionUpgrade = Boolean(
+    subregionId &&
+    state.transientRegionTouch &&
+    state.transientRegionTouch.regionId === selection.regionId &&
+    (Date.now() - state.transientRegionTouch.at) <= TRANSIENT_REGION_UPGRADE_MS
+  );
+  state.transientRegionTouch = null;
   syncSelectionUrl(selection.regionId, subregionId);
   updatePresetActiveState();
   generateCurrent(false);
