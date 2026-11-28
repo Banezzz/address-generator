@@ -1,5 +1,5 @@
-import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { joinNonEmpty } from '../services/formatters.js'
+import { matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const VN_AREAS = [
   { id: 'HCMC', label: 'Ho Chi Minh City / Thành phố Hồ Chí Minh' },
@@ -15,7 +15,7 @@ export const region = {
   shortLabel: 'Vietnam',
   flag: '🇻🇳',
   countryCode: 'vn',
-  languageHeader: 'vi,en;q=0.8',
+  languageHeader: 'en',
   subregionLabel: 'Area',
   subregionLabelNative: '区域',
   adminLabel: 'Province / City',
@@ -24,10 +24,10 @@ export const region = {
   postalLabelNative: '邮编',
   subregions: VN_AREAS,
   keywords: {
-    HCMC: ['ho chi minh', 'thanh pho ho chi minh', 'sai gon', 'hồ chí minh'],
-    HANOI: ['hanoi', 'ha noi', 'hà nội'],
-    DANANG: ['da nang', 'đà nẵng'],
-    CANTHO: ['can tho', 'cần thơ']
+    HCMC: ['ho chi minh', 'ho chi minh city', 'vn-sg', 'thanh pho ho chi minh', 'sai gon', 'hồ chí minh', 'district 1', 'district 3', 'district 7', 'binh thanh', 'phu nhuan', 'tan binh'],
+    HANOI: ['hanoi', 'ha noi', 'vn-hn', 'hà nội', 'hoan kiem', 'ba dinh', 'dong da', 'hai ba trung', 'cau giay', 'tay ho'],
+    DANANG: ['da nang', 'vn-dn', 'đà nẵng', 'hai chau', 'thanh khe', 'son tra', 'ngu hanh son'],
+    CANTHO: ['can tho', 'vn-ct', 'cần thơ', 'ninh kieu', 'binh thuy', 'cai rang']
   },
   seeds: {
     HCMC: [
@@ -199,12 +199,12 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(
+    return pickLatinFirst(
       address.city,
       address.town,
       address.village,
@@ -216,11 +216,11 @@ export const region = {
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.city_district, address.suburb, address.quarter, address.county)
+    return pickLatinFirst(address.city_district, address.suburb, address.quarter, address.county)
   },
 
   resolveAdmin (address) {
-    return pickFirst(address.state, address.city, address.province)
+    return pickLatinFirst(address.state, address.city, address.province)
   },
 
   resolvePostalCode (address) {

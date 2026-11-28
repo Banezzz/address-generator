@@ -1,7 +1,7 @@
 import { defaultRandom, randomIndex } from '../formatters.js'
 import { extractStreetSignature, hashSeenValue } from '../seenHash.js'
 
-const CACHE_VERSION = 2
+const CACHE_VERSION = 3
 const CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 const CACHE_TTL_MS = CACHE_TTL_SECONDS * 1000
 const MAX_HITS = 72

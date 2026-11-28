@@ -34,7 +34,10 @@ export function normalizeGeocodeResult ({
   const district = region.resolveDistrict(address)
   const admin = region.resolveAdmin(address, subregionId)
   const postalCode = region.resolvePostalCode(address)
-  const country = pickFirst(address.country, regionConfig.label)
+  const rawCountry = pickFirst(address.country, regionConfig.label)
+  const country = (regionId === 'HK' && rawCountry === 'China')
+    ? 'Hong Kong'
+    : rawCountry
   const subregionLabel = getSubregionLabel(regionId, subregionId)
   const fullAddress = formatAddressByRegion(regionId, {
     street,

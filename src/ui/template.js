@@ -4,14 +4,18 @@ import { getAssetManifest } from './assets/manifest.js'
 import { renderFooter, renderInboxPanel, renderKvRow, renderSavedPanel } from './renderers.js'
 
 const QUICK_PRESETS = [
+  { id: 'US', subregion: '', label: '美国' },
   { id: 'US_TAX_FREE', subregion: 'DE', label: '免税州 DE' },
   { id: 'US_TAX_FREE', subregion: 'OR', label: '免税州 OR' },
   { id: 'TR', subregion: '', label: '土耳其' },
   { id: 'IN', subregion: '', label: '印度' },
   { id: 'HK', subregion: '', label: '香港' },
+  { id: 'SG', subregion: '', label: '新加坡' },
   { id: 'JP', subregion: '', label: '日本' },
   { id: 'KR', subregion: '', label: '韩国' },
-  { id: 'SG', subregion: '', label: '新加坡' }
+  { id: 'TW', subregion: '', label: '台湾' },
+  { id: 'TH', subregion: '', label: '泰国' },
+  { id: 'VN', subregion: '', label: '越南' }
 ]
 
 const FAVICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='5' fill='%23f4f4f6' stroke='none'/%3E%3Cpath d='M12 20s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z'/%3E%3Ccircle cx='12' cy='10' r='2'/%3E%3C/svg%3E"

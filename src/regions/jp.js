@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { hasNonLatinScript, matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const JP_AREAS = [
   { id: 'TOKYO', label: 'Tokyo / 東京' },
@@ -8,7 +8,14 @@ export const JP_AREAS = [
   { id: 'FUKUOKA', label: 'Fukuoka / 福岡' }
 ]
 
-const JP_ISO_ADMIN = {
+const JP_ISO_ADMIN_EN = {
+  'JP-13': 'Tokyo',
+  'JP-27': 'Osaka',
+  'JP-14': 'Kanagawa',
+  'JP-40': 'Fukuoka'
+}
+
+const JP_ISO_ADMIN_JA = {
   'JP-13': '東京都',
   'JP-27': '大阪府',
   'JP-14': '神奈川県',
@@ -22,7 +29,7 @@ export const region = {
   shortLabel: 'Japan',
   flag: '🇯🇵',
   countryCode: 'jp',
-  languageHeader: 'ja,en;q=0.8',
+  languageHeader: 'en',
   subregionLabel: 'Area',
   subregionLabelNative: '区域',
   adminLabel: 'Prefecture',
@@ -31,10 +38,10 @@ export const region = {
   postalLabelNative: '邮编',
   subregions: JP_AREAS,
   keywords: {
-    TOKYO: ['tokyo', '東京都', 'shibuya', 'shinjuku', 'chiyoda', 'minato'],
-    OSAKA: ['osaka', '大阪', '大阪府', 'kita', 'naniwa', 'chuo ward'],
-    YOKOHAMA: ['yokohama', '横浜', 'kanagawa', 'nishi ward', 'naka ward'],
-    FUKUOKA: ['fukuoka', '福岡', 'hakata', 'tenjin', 'chuo ward']
+    TOKYO: ['tokyo', 'jp-13', '東京都', 'shibuya', 'shinjuku', 'chiyoda', 'minato', 'chuo', 'taito', 'toshima', 'meguro', 'setagaya', 'nakano', 'shinagawa', 'bunkyo'],
+    OSAKA: ['osaka', 'jp-27', '大阪', '大阪府', 'kita', 'naniwa', 'chuo ward', 'tennoji', 'abeno', 'suminoe'],
+    YOKOHAMA: ['yokohama', 'jp-14', '横浜', 'kanagawa', 'nishi ward', 'naka ward', 'kohoku', 'aoba', 'totsuka', 'konan'],
+    FUKUOKA: ['fukuoka', 'jp-40', '福岡', 'hakata', 'tenjin', 'chuo ward', 'sawara', 'higashi', 'minami']
   },
   seeds: {
     TOKYO: [
@@ -206,24 +213,27 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(address.city, address.town, address.village, address.county, address.city_district)
+    return pickLatinFirst(address.city, address.town, address.village, address.county, address.city_district)
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.city_district, address.suburb, address.quarter, address.neighbourhood)
+    return pickLatinFirst(address.city_district, address.suburb, address.quarter, address.neighbourhood)
   },
 
   resolveAdmin (address) {
-    return pickFirst(
+    const isoMap = hasNonLatinScript(pickFirst(address.country, address.city, address.road))
+      ? JP_ISO_ADMIN_JA
+      : JP_ISO_ADMIN_EN
+    return pickLatinFirst(
       address.state,
       address.province,
       address.region,
-      JP_ISO_ADMIN[address['ISO3166-2-lvl4']]
+      isoMap[address['ISO3166-2-lvl4']]
     )
   },
 
@@ -239,6 +249,18 @@ export const region = {
   },
 
   format ({ street, locality, district, admin, postalCode, country }) {
+    const preview = joinNonEmpty([street, locality, district, admin, country], ' ')
+    if (!hasNonLatinScript(preview)) {
+      const regionLine = joinNonEmpty([admin, postalCode !== 'N/A' ? postalCode : ''], ' ')
+      return joinNonEmpty([
+        street,
+        district && district !== locality ? district : '',
+        locality && locality !== admin ? locality : '',
+        regionLine,
+        country
+      ])
+    }
+
     return joinNonEmpty([postalCode !== 'N/A' ? `〒${postalCode}` : '', admin, locality, district, street, country], ' ')
   },
 

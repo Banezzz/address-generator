@@ -1,5 +1,5 @@
-import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { joinNonEmpty } from '../services/formatters.js'
+import { matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const KR_AREAS = [
   { id: 'SEOUL', label: 'Seoul / 서울' },
@@ -15,7 +15,7 @@ export const region = {
   shortLabel: 'South Korea',
   flag: '🇰🇷',
   countryCode: 'kr',
-  languageHeader: 'ko,en;q=0.8',
+  languageHeader: 'en',
   subregionLabel: 'Area',
   subregionLabelNative: '区域',
   adminLabel: 'City',
@@ -24,10 +24,10 @@ export const region = {
   postalLabelNative: '邮编',
   subregions: KR_AREAS,
   keywords: {
-    SEOUL: ['seoul', '서울', '서울특별시', 'gangnam', '강남', 'jongno', '종로', 'mapo', 'yongsan', 'songpa', 'yeongdeungpo', 'kr-11'],
-    BUSAN: ['busan', '부산', '부산광역시', 'haeundae', '해운대', 'seomyeon', '서면', 'dongnae', 'sasang', 'kr-26'],
-    INCHEON: ['incheon', '인천', '인천광역시', 'songdo', '송도', 'yeonsu', '연수', 'bupyeong', '부평', 'namdong', 'kr-28'],
-    DAEGU: ['daegu', '대구', '대구광역시', 'suseong', '수성', 'dalseo', 'jung-gu', 'dong-gu', 'kr-27']
+    SEOUL: ['seoul', '서울', '서울특별시', 'gangnam', 'gangnam-gu', '강남', 'jongno', 'jongno-gu', '종로', 'mapo', 'mapo-gu', 'yongsan', 'yongsan-gu', 'songpa', 'songpa-gu', 'yeongdeungpo', 'jung-gu', 'seocho', 'seodaemun', 'seongdong', 'gwanak', 'kr-11'],
+    BUSAN: ['busan', '부산', '부산광역시', 'haeundae', 'haeundae-gu', '해운대', 'seomyeon', '서면', 'dongnae', 'sasang', 'busanjin', 'suyeong', 'yeonje', 'nam-gu', 'kr-26'],
+    INCHEON: ['incheon', '인천', '인천광역시', 'songdo', '송도', 'yeonsu', 'yeonsu-gu', '연수', 'bupyeong', 'bupyeong-gu', '부평', 'namdong', 'namdong-gu', 'michuhol', 'kr-28'],
+    DAEGU: ['daegu', '대구', '대구광역시', 'suseong', 'suseong-gu', '수성', 'dalseo', 'dalseo-gu', 'jung-gu', 'dong-gu', 'buk-gu', 'kr-27']
   },
   seeds: {
     SEOUL: [
@@ -199,20 +199,20 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(address.suburb, address.quarter, address.neighbourhood, address.city)
+    return pickLatinFirst(address.suburb, address.quarter, address.neighbourhood, address.city)
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.borough, address.city_district, address.suburb, address.quarter)
+    return pickLatinFirst(address.borough, address.city_district, address.suburb, address.quarter)
   },
 
   resolveAdmin (address) {
-    return pickFirst(address.city, address.state, address.province)
+    return pickLatinFirst(address.city, address.state, address.province)
   },
 
   resolvePostalCode (address) {

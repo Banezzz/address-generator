@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleRequest } from '../src/index.js'
+import { generateAddress } from '../src/services/address.js'
 import { isValidCachedHit, pickCachedHit, resetAddressCacheForTests, writeCachedHit } from '../src/services/address/addressCache.js'
 import { classifyGenerateFailure } from '../src/services/address/errors.js'
 import { HttpError } from '../src/services/httpClient.js'
@@ -399,5 +400,48 @@ describe('generate cache and error classification', () => {
     )
 
     expect(picked.address.fullAddress).toBe(freshStreetHit.address.fullAddress)
+  })
+
+  it('skips non-Latin strict candidates when a subsequent English candidate is available', async () => {
+    const jpNonLatin = {
+      lat: '35.6595',
+      lon: '139.7005',
+      display_name: '神宮通り, 渋谷区, 東京都, 150-0043, 日本',
+      address: {
+        country_code: 'jp',
+        country: '日本',
+        city: '渋谷区',
+        road: '神宮通り',
+        postcode: '150-0043',
+        'ISO3166-2-lvl4': 'JP-13'
+      }
+    }
+    const jpEnglish = {
+      lat: '35.6596',
+      lon: '139.7006',
+      display_name: 'Jingu-dori Street, Shibuya, Tokyo, 150-0043, Japan',
+      address: {
+        country_code: 'jp',
+        country: 'Japan',
+        city: 'Shibuya',
+        road: 'Jingu-dori Street',
+        postcode: '150-0043',
+        'ISO3166-2-lvl4': 'JP-13'
+      }
+    }
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(jpNonLatin), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(jpEnglish), { status: 200 }))
+
+    const result = await generateAddress({
+      fetchFn,
+      regionId: 'JP',
+      subregionId: 'TOKYO',
+      randomFn: () => 0.25
+    })
+
+    expect(result.street).toBe('Jingu-dori Street')
+    expect(result.fullAddress).toBe('Jingu-dori Street, Shibuya, Tokyo 150-0043, Japan')
+    expect(fetchFn).toHaveBeenCalledTimes(2)
   })
 })

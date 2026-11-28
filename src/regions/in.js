@@ -1,5 +1,5 @@
-import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { joinNonEmpty } from '../services/formatters.js'
+import { matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const IN_AREAS = [
   { id: 'MUMBAI', label: 'Mumbai / मुंबई' },
@@ -17,7 +17,7 @@ export const region = {
   shortLabel: 'India',
   flag: '🇮🇳',
   countryCode: 'in',
-  languageHeader: 'en-IN,en;q=0.9,hi;q=0.6',
+  languageHeader: 'en',
   subregionLabel: 'City',
   subregionLabelNative: '城市',
   adminLabel: 'State',
@@ -228,22 +228,20 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(address.city, address.town, address.municipality)
+    return pickLatinFirst(address.city, address.town, address.municipality)
   },
 
   resolveDistrict (address) {
-    const candidates = [address.suburb, address.neighbourhood, address.quarter, address.city_district]
-    const latin = candidates.find(item => typeof item === 'string' && /[A-Za-z]/.test(item.trim()))
-    return latin ? latin.trim() : pickFirst(...candidates)
+    return pickLatinFirst(address.suburb, address.neighbourhood, address.quarter, address.city_district)
   },
 
   resolveAdmin (address) {
-    return pickFirst(address.state, address.province, address.region)
+    return pickLatinFirst(address.state, address.province, address.region)
   },
 
   resolvePostalCode (address) {

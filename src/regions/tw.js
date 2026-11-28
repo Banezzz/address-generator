@@ -1,5 +1,5 @@
-import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { joinNonEmpty } from '../services/formatters.js'
+import { hasNonLatinScript, matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const TW_AREAS = [
   { id: 'TAIPEI', label: 'Taipei / 台北' },
@@ -8,6 +8,14 @@ export const TW_AREAS = [
   { id: 'KAOHSIUNG', label: 'Kaohsiung / 高雄' }
 ]
 
+const TW_ISO_ADMIN_EN = {
+  'TW-TPE': 'Taipei',
+  'TW-NWT': 'New Taipei',
+  'TW-TXG': 'Taichung',
+  'TW-TNN': 'Tainan',
+  'TW-KHH': 'Kaohsiung'
+}
+
 export const region = {
   id: 'TW',
   label: 'Taiwan',
@@ -15,7 +23,7 @@ export const region = {
   shortLabel: 'Taiwan',
   flag: '🇹🇼',
   countryCode: 'tw',
-  languageHeader: 'zh-TW,en;q=0.8',
+  languageHeader: 'en',
   subregionLabel: 'Area',
   subregionLabelNative: '区域',
   adminLabel: 'County / City',
@@ -24,10 +32,10 @@ export const region = {
   postalLabelNative: '邮编',
   subregions: TW_AREAS,
   keywords: {
-    TAIPEI: ['taipei', '台北', 'taipei city', '臺北'],
-    TAICHUNG: ['taichung', '台中', '臺中'],
-    TAINAN: ['tainan', '台南', '臺南'],
-    KAOHSIUNG: ['kaohsiung', '高雄']
+    TAIPEI: ['taipei', 'tw-tpe', 'tw-nwt', '台北', 'taipei city', '臺北', 'xinyi', 'daan', "da'an", 'zhongshan', 'zhongzheng', 'songshan', 'wanhua', 'shilin', 'beitou', 'neihu'],
+    TAICHUNG: ['taichung', 'tw-txg', '台中', '臺中', 'xitun', 'nantun', 'beitun'],
+    TAINAN: ['tainan', 'tw-tnn', '台南', '臺南', 'anping', 'east district', 'west central district'],
+    KAOHSIUNG: ['kaohsiung', 'tw-khh', '高雄', 'zuoying', 'sanmin', 'lingya', 'qianjin', 'gushan']
   },
   seeds: {
     TAIPEI: [
@@ -199,12 +207,12 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(
+    return pickLatinFirst(
       address.city,
       address.town,
       address.village,
@@ -216,11 +224,16 @@ export const region = {
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.city_district, address.town, address.suburb, address.district)
+    return pickLatinFirst(address.city_district, address.town, address.suburb, address.district)
   },
 
   resolveAdmin (address) {
-    return pickFirst(address.state, address.city, address.county)
+    return pickLatinFirst(
+      address.state,
+      address.city,
+      address.county,
+      TW_ISO_ADMIN_EN[address['ISO3166-2-lvl4']]
+    )
   },
 
   resolvePostalCode (address) {
@@ -235,6 +248,17 @@ export const region = {
   },
 
   format ({ street, district, admin, postalCode, country }) {
+    const preview = joinNonEmpty([street, district, admin, country], ' ')
+    if (!hasNonLatinScript(preview)) {
+      const regionLine = joinNonEmpty([admin, postalCode !== 'N/A' ? postalCode : ''], ' ')
+      return joinNonEmpty([
+        street,
+        district && district !== admin ? district : '',
+        regionLine,
+        country
+      ])
+    }
+
     return joinNonEmpty([postalCode !== 'N/A' ? postalCode : '', admin, district, street, country], ' ')
   },
 

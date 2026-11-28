@@ -1,4 +1,5 @@
 import { getRegionConfig } from '../../config/regions.js'
+import { hasNonLatinScript } from '../../regions/helpers.js'
 import { defaultRandom } from '../formatters.js'
 import { reverseGeocode } from '../geocodeClient.js'
 import { createHttpClient } from '../httpClient.js'
@@ -24,6 +25,7 @@ import { GenerateError, classifyGenerateFailure } from './errors.js'
 import { getRandomLocation, getSeedScopes } from './seedSelector.js'
 
 const MAX_DUPLICATE_SKIPS = 8
+const MAX_NON_LATIN_SKIPS = 6
 const warmingSlots = new Set()
 
 export async function generateAddress ({
@@ -191,6 +193,7 @@ async function searchAddress ({
   const seedOffset = Math.floor(randomFn() * 997)
   let fallbackCandidate = null
   let duplicateMatches = 0
+  let nonLatinSkips = 0
 
   for (const stage of VALIDATION_STAGES) {
     for (let retry = 0; retry < MAX_RETRIES; retry += 1) {
@@ -257,6 +260,13 @@ async function searchAddress ({
                 (addressHash && knownHashes.has(addressHash))
               )
               if (!isDuplicate) {
+                if (stage === 'strict' && hasNonLatinScript(normalized.fullAddress)) {
+                  fallbackCandidate = fallbackCandidate || normalized
+                  nonLatinSkips += 1
+                  if (nonLatinSkips < MAX_NON_LATIN_SKIPS) {
+                    continue
+                  }
+                }
                 return normalized
               }
 

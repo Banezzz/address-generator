@@ -239,6 +239,90 @@ describe('normalizeGeocodeResult', () => {
     expect(result.postalCode).toBe('34714')
     expect(result.fullAddress).toBe('Osmanağa Mahallesi, General Asım Gündüz Caddesi No:16/A, 34714 Kadıköy/İstanbul, Türkiye')
   })
+
+  it('normalizes Singapore English addresses without Chinese fallback', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'SG',
+      regionConfig: getRegionConfig('SG'),
+      subregionId: 'CENTRAL',
+      location: { lat: 1.3048, lng: 103.8318 },
+      stage: 'strict',
+      data: {
+        lat: '1.3048',
+        lon: '103.8318',
+        display_name: 'Orchard Promenade, Boulevard, Orchard, Central Region, Singapore, 238882, Singapore',
+        address: {
+          country_code: 'sg',
+          country: 'Singapore',
+          city: 'Singapore',
+          suburb: 'Orchard',
+          borough: 'Central Region',
+          road: 'Orchard Promenade',
+          postcode: '238882'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.street).toBe('Orchard Promenade')
+    expect(result.fullAddress).toBe('Orchard Promenade, Orchard, Singapore 238882')
+  })
+
+  it('normalizes Hong Kong English China responses without repeating Hong Kong', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'HK',
+      regionConfig: getRegionConfig('HK'),
+      subregionId: 'HKI',
+      location: { lat: 22.2798, lng: 114.1839 },
+      stage: 'strict',
+      data: {
+        lat: '22.2798',
+        lon: '114.1839',
+        display_name: '500, Kai Chiu Road, Causeway Bay, Wan Chai District, Hong Kong Island, Hong Kong, China',
+        address: {
+          country_code: 'cn',
+          country: 'China',
+          city: 'Hong Kong',
+          region: 'Hong Kong',
+          city_district: 'Hong Kong Island',
+          suburb: 'Causeway Bay',
+          road: 'Kai Chiu Road',
+          house_number: '500'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.country).toBe('Hong Kong')
+    expect(result.fullAddress).toBe('500 Kai Chiu Road, Hong Kong Island, Hong Kong')
+  })
+
+  it('uses English prefecture names and comma formatting for English Japan responses', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'JP',
+      regionConfig: getRegionConfig('JP'),
+      subregionId: 'TOKYO',
+      location: { lat: 35.6595, lng: 139.7005 },
+      stage: 'strict',
+      data: {
+        lat: '35.6595',
+        lon: '139.7005',
+        display_name: 'Jingu-dori Street, Shibuya, Tokyo, 150-0043, Japan',
+        address: {
+          country_code: 'jp',
+          country: 'Japan',
+          city: 'Shibuya',
+          road: 'Jingu-dori Street',
+          postcode: '150-0043',
+          'ISO3166-2-lvl4': 'JP-13'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.admin).toBe('Tokyo')
+    expect(result.fullAddress).toBe('Jingu-dori Street, Shibuya, Tokyo 150-0043, Japan')
+  })
 })
 
 describe('formatAddressByRegion', () => {
@@ -262,5 +346,15 @@ describe('formatAddressByRegion', () => {
       postalCode: '400050',
       country: 'India'
     })).toBe('23 Dr. BR Ambedkar Road, Mumbai, Khar, Maharashtra, 400050, India')
+  })
+
+  it('formats English Taiwan addresses with comma separation', () => {
+    expect(formatAddressByRegion('TW', {
+      street: '7 Songzhi Road',
+      district: 'Xinyi District',
+      admin: 'Taipei',
+      postalCode: '110',
+      country: 'Taiwan'
+    })).toBe('7 Songzhi Road, Xinyi District, Taipei 110, Taiwan')
   })
 })
