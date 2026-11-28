@@ -5,13 +5,37 @@ import { buildEmailEntry } from './email.js'
 import { GenerateError } from './address/errors.js'
 import { buildProfile } from './profile.js'
 
+export function readGenerateOptions (url) {
+  const regionId = url.searchParams.get('region') || ''
+  const subregionId = url.searchParams.get('subregion') || ''
+  const forceRefresh = url.searchParams.has('refresh')
+  const excludeName = url.searchParams.get('excludeName') || ''
+  const excludeAddresses = url.searchParams
+    .getAll('exclude')
+    .flatMap(value => value.split('||'))
+    .map(value => value.trim())
+    .filter(Boolean)
+    .slice(0, 12)
+
+  return {
+    regionId,
+    subregionId,
+    forceRefresh,
+    excludeName,
+    excludeAddresses
+  }
+}
+
 export async function buildGeneratedResult ({
   regionId,
   subregionId,
   fetchFn,
   requestId,
   env,
+  ctx,
   forceRefresh = false,
+  excludeAddresses = [],
+  excludeName = '',
   logger = console
 }) {
   if (regionId && !hasRegion(regionId)) {
@@ -27,12 +51,15 @@ export async function buildGeneratedResult ({
     subregionId: resolvedSubregionId,
     requestId,
     env,
+    ctx,
     forceRefresh,
+    excludeAddresses,
     logger
   })
   const profile = buildProfile({
     regionId: regionConfig.id,
-    subregionId: resolvedSubregionId
+    subregionId: resolvedSubregionId,
+    excludeName
   })
   const emailEntry = buildEmailEntry(profile, regionConfig)
 

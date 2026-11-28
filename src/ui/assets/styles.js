@@ -9,11 +9,12 @@ export function getStyles () {
       --surface-elevated: #2c2c2e;
       --surface-tertiary: #3a3a3c;
       --surface-soft:     rgba(118, 118, 128, 0.08);
+      --toast-bg:         rgba(44, 44, 46, 0.96);
 
       /* Text hierarchy — Apple HIG ratios */
-      --text:          #ffffff;
-      --text-secondary: rgba(235, 235, 245, 0.6);
-      --text-tertiary:  rgba(235, 235, 245, 0.3);
+      --text:           #ffffff;
+      --text-secondary: rgba(235, 235, 245, 0.65);
+      --text-tertiary:  rgba(235, 235, 245, 0.38);
 
       /* Separators */
       --separator:        rgba(84, 84, 88, 0.55);
@@ -22,13 +23,15 @@ export function getStyles () {
       /* Accent — Apple Blue (dark) */
       --accent:       #0a84ff;
       --accent-hover: #409cff;
-      --accent-soft:  rgba(10, 132, 255, 0.14);
+      --accent-soft:  rgba(10, 132, 255, 0.16);
 
       /* Semantic colours */
       --danger:       #ff453a;
-      --danger-soft:  rgba(255, 69, 58, 0.12);
+      --danger-soft:  rgba(255, 69, 58, 0.14);
       --warning:      #ff9f0a;
-      --warning-soft: rgba(255, 159, 10, 0.1);
+      --warning-soft: rgba(255, 159, 10, 0.14);
+      --success:      #30d158;
+      --success-soft: rgba(48, 209, 88, 0.14);
 
       /* Geometry */
       --radius-xl: 16px;
@@ -39,6 +42,38 @@ export function getStyles () {
       /* Elevation */
       --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.45);
       --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+
+      --bg:               #f5f5f7;
+      --surface:          #ffffff;
+      --surface-elevated: #f2f2f7;
+      --surface-tertiary: #e5e5ea;
+      --surface-soft:     rgba(120, 120, 128, 0.08);
+      --toast-bg:         rgba(255, 255, 255, 0.96);
+
+      --text:           #1d1d1f;
+      --text-secondary: rgba(60, 60, 67, 0.72);
+      --text-tertiary:  rgba(60, 60, 67, 0.45);
+
+      --separator:        rgba(60, 60, 67, 0.18);
+      --separator-opaque: #d1d1d6;
+
+      --accent:       #007aff;
+      --accent-hover: #0062cc;
+      --accent-soft:  rgba(0, 122, 255, 0.12);
+
+      --danger:       #ff3b30;
+      --danger-soft:  rgba(255, 59, 48, 0.12);
+      --warning:      #c96a00;
+      --warning-soft: rgba(255, 149, 0, 0.14);
+      --success:      #1f8f43;
+      --success-soft: rgba(40, 205, 65, 0.14);
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
     }
 
     * {
@@ -74,6 +109,15 @@ export function getStyles () {
       text-decoration: underline;
     }
 
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--separator);
+    }
+
     button,
     select,
     input,
@@ -84,7 +128,7 @@ export function getStyles () {
     button:disabled,
     [aria-disabled="true"] {
       cursor: not-allowed;
-      opacity: 0.32;
+      opacity: 0.45;
       transform: none !important;
     }
 
@@ -118,9 +162,41 @@ export function getStyles () {
       text-decoration: none;
     }
 
-    /* Ambient blobs removed — content is the design */
     .ambient {
       display: none;
+    }
+
+    /* ─── Top Progress Bar (Non-Blocking) ────────────────────── */
+
+    .top-progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 110;
+      pointer-events: none;
+      opacity: 0;
+      overflow: hidden;
+      transition: opacity 0.16s ease;
+    }
+
+    .top-progress.active {
+      opacity: 1;
+    }
+
+    .top-progress::after {
+      content: '';
+      display: block;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--accent-hover), transparent);
+      animation: progress-slide 1.1s ease-in-out infinite;
+    }
+
+    @keyframes progress-slide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
     }
 
     /* ─── Shell ──────────────────────────────────────────────── */
@@ -137,6 +213,7 @@ export function getStyles () {
     /* ─── Card base ──────────────────────────────────────────── */
 
     .hero-card,
+    .controls-card,
     .results-card,
     .map-card,
     .inbox-card,
@@ -146,12 +223,13 @@ export function getStyles () {
       background: var(--surface);
       border: 1px solid var(--separator);
       border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-sm);
     }
 
     /* ─── Hero ───────────────────────────────────────────────── */
 
     .hero-card {
-      padding: 24px 28px;
+      padding: 20px 24px;
       display: flex;
       justify-content: space-between;
       gap: 20px;
@@ -179,7 +257,7 @@ export function getStyles () {
 
     .hero-copy p,
     .error-card p {
-      max-width: 620px;
+      max-width: 640px;
       color: var(--text-secondary);
       font-size: 0.875rem;
       line-height: 1.55;
@@ -217,21 +295,56 @@ export function getStyles () {
       padding: 32px;
     }
 
-    /* ─── Toolbar ────────────────────────────────────────────── */
+    /* ─── Controls & Quick Presets ───────────────────────────── */
+
+    .controls-card {
+      padding: 12px 14px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-pill {
+      border: 1px solid var(--separator);
+      background: var(--surface-elevated);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+
+    .preset-pill:hover {
+      background: var(--surface-tertiary);
+      color: var(--text);
+    }
+
+    .preset-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
 
     .toolbar {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
       gap: 8px;
-      padding: 12px;
-      border-radius: var(--radius-lg);
-      background: var(--surface);
-      border: 1px solid var(--separator);
+      align-items: end;
     }
 
     .toolbar-group {
       display: grid;
       gap: 5px;
+      min-width: 0;
     }
 
     .toolbar-group label {
@@ -253,7 +366,7 @@ export function getStyles () {
     select,
     input {
       width: 100%;
-      height: 36px;
+      height: 40px;
       border-radius: var(--radius-md);
       border: 1px solid var(--separator);
       background: var(--surface-elevated);
@@ -264,20 +377,22 @@ export function getStyles () {
       transition: border-color 0.15s, box-shadow 0.15s;
     }
 
+    select {
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     select:focus,
     input:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
-    select {
-      color-scheme: dark;
-      cursor: pointer;
-    }
-
     select option {
-      background: #2c2c2e;
-      color: #ffffff;
+      background: var(--surface-elevated);
+      color: var(--text);
     }
 
     /* ─── Buttons ────────────────────────────────────────────── */
@@ -289,7 +404,7 @@ export function getStyles () {
       border: 1px solid transparent;
       border-radius: var(--radius-md);
       padding: 0 14px;
-      height: 36px;
+      height: 40px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -315,6 +430,8 @@ export function getStyles () {
     .link-btn:focus-visible,
     .danger-btn:focus-visible,
     .tiny-copy:focus-visible,
+    .preset-pill:focus-visible,
+    .inline-chip:focus-visible,
     select:focus-visible,
     input:focus-visible {
       outline: 2px solid var(--accent);
@@ -334,7 +451,8 @@ export function getStyles () {
     }
 
     .ghost-btn.small,
-    .link-btn.small {
+    .link-btn.small,
+    .primary-btn.small {
       height: 28px;
       padding: 0 10px;
       font-size: 0.78rem;
@@ -343,10 +461,10 @@ export function getStyles () {
     .danger-btn {
       background: var(--danger-soft);
       color: var(--danger);
-      border-color: rgba(255, 69, 58, 0.2);
-      height: 30px;
-      padding: 0 12px;
-      font-size: 0.8rem;
+      border-color: rgba(255, 69, 58, 0.25);
+      height: 28px;
+      padding: 0 10px;
+      font-size: 0.76rem;
     }
 
     /* ─── Card content ───────────────────────────────────────── */
@@ -357,6 +475,11 @@ export function getStyles () {
     .save-card,
     .about-card {
       padding: 16px 20px;
+      transition: opacity 0.15s ease;
+    }
+
+    .results-card.is-loading {
+      opacity: 0.72;
     }
 
     .card-heading {
@@ -385,13 +508,14 @@ export function getStyles () {
 
     .status-pill,
     .map-hint {
-      padding: 2px 9px;
+      padding: 3px 9px;
       border-radius: 999px;
       border: 1px solid var(--separator);
       color: var(--text-secondary);
       font-size: 0.7rem;
       font-weight: 500;
       background: var(--surface-elevated);
+      white-space: nowrap;
     }
 
     .result-section + .result-section {
@@ -423,19 +547,20 @@ export function getStyles () {
     .info-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 5px;
+      gap: 6px;
     }
 
     .info-row {
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       padding: 10px 12px;
       border-radius: var(--radius-md);
       background: var(--surface-elevated);
       cursor: pointer;
       transition: background 0.12s;
       position: relative;
+      min-width: 0;
     }
 
     .info-row:hover {
@@ -463,7 +588,6 @@ export function getStyles () {
       user-select: none;
     }
 
-    /* Strip the nested rounded box — value lives directly in the row */
     .info-value {
       width: 100%;
       text-align: left;
@@ -474,20 +598,55 @@ export function getStyles () {
       cursor: pointer;
     }
 
-    .info-value span {
+    .info-value > span {
       display: block;
       font-size: 0.9rem;
-      font-weight: 400;
+      font-weight: 500;
       line-height: 1.4;
       word-break: break-word;
       font-variant-numeric: tabular-nums;
+      padding-right: 16px;
+    }
+
+    .info-extra {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
     }
 
     .info-secondary {
-      font-size: 0.7rem;
+      font-size: 0.72rem;
       color: var(--text-secondary);
       font-weight: 400;
       line-height: 1.35;
+    }
+
+    .inline-chip {
+      border: 1px solid var(--separator);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .inline-chip:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .inline-chip.accent {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
     }
 
     /* Copy affordance — appears on hover */
@@ -499,7 +658,7 @@ export function getStyles () {
       width: 13px;
       height: 13px;
       opacity: 0;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='rgba(235%2C235%2C245%2C0.38)' d='M4 2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H4zM6 0h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2v-1a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1H4a2 2 0 0 1 2-2z'/%3E%3C/svg%3E");
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='rgba(142%2C142%2C147%2C0.7)' d='M4 2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1H4zM6 0h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2v-1a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H6a1 1 0 0 0-1 1H4a2 2 0 0 1 2-2z'/%3E%3C/svg%3E");
       background-size: contain;
       background-repeat: no-repeat;
       transition: opacity 0.12s;
@@ -570,9 +729,13 @@ export function getStyles () {
       display: grid;
       gap: 6px;
       color: var(--text-secondary);
-      line-height: 1.6;
-      padding: 14px;
-      font-size: 0.875rem;
+      line-height: 1.55;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+    }
+
+    .inbox-meta .inbox-empty {
+      padding: 0;
     }
 
     .inbox-empty strong {
@@ -582,14 +745,19 @@ export function getStyles () {
 
     .inbox-alias {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--text-tertiary);
       word-break: break-all;
     }
 
     .inbox-credentials {
       display: grid;
-      gap: 8px;
+      gap: 6px;
+    }
+
+    .inbox-credentials strong {
+      word-break: break-all;
+      font-size: 0.88rem;
     }
 
     .inbox-credentials span,
@@ -598,11 +766,10 @@ export function getStyles () {
     .mail-intro,
     .mail-detail-submeta {
       color: var(--text-secondary);
-      font-size: 0.83rem;
+      font-size: 0.8rem;
     }
 
-    .cred-row,
-    .inbox-credentials > div:first-child {
+    .cred-row {
       display: flex;
       justify-content: space-between;
       gap: 12px;
@@ -610,18 +777,19 @@ export function getStyles () {
     }
 
     .tiny-copy {
-      background: var(--surface-tertiary);
+      background: var(--surface);
       color: var(--text);
       border: 1px solid var(--separator);
       border-radius: var(--radius-sm);
-      padding: 4px 10px;
+      padding: 3px 9px;
       cursor: pointer;
-      font-size: 0.78rem;
-      transition: background 0.12s;
+      font-size: 0.76rem;
+      transition: background 0.12s, border-color 0.12s;
     }
 
     .tiny-copy:hover {
-      background: #48484a;
+      background: var(--surface-tertiary);
+      border-color: var(--accent);
     }
 
     .inbox-list {
@@ -654,12 +822,33 @@ export function getStyles () {
       background: var(--surface-tertiary);
     }
 
+    .mail-item-head,
+    .mail-detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .mail-subject {
       font-weight: 600;
     }
 
+    .otp-pill {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid var(--success);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
     .inbox-detail {
-      min-height: 120px;
+      min-height: 110px;
       padding: 14px;
     }
 
@@ -668,7 +857,7 @@ export function getStyles () {
       white-space: pre-wrap;
       word-break: break-word;
       font: inherit;
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       color: var(--text-secondary);
       line-height: 1.6;
     }
@@ -688,6 +877,10 @@ export function getStyles () {
     .saved-list {
       display: grid;
       gap: 8px;
+    }
+
+    .saved-list .inbox-empty {
+      padding: 4px 0;
     }
 
     .saved-item {
@@ -715,6 +908,7 @@ export function getStyles () {
     .saved-item-phone {
       color: var(--text-secondary);
       font-size: 0.75rem;
+      word-break: break-all;
     }
 
     .saved-item-address {
@@ -725,7 +919,8 @@ export function getStyles () {
 
     .saved-item-actions {
       display: flex;
-      gap: 8px;
+      flex-wrap: wrap;
+      gap: 6px;
       margin-top: 6px;
     }
 
@@ -737,12 +932,12 @@ export function getStyles () {
       gap: 8px;
       color: var(--text-secondary);
       line-height: 1.6;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
     }
 
     .about-card li {
       position: relative;
-      padding-left: 16px;
+      padding-left: 14px;
     }
 
     .about-card li::before {
@@ -771,11 +966,12 @@ export function getStyles () {
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.18s ease;
+      box-shadow: var(--shadow-md);
     }
 
     .copy-toast {
       top: 16px;
-      background: rgba(44, 44, 46, 0.96);
+      background: var(--toast-bg);
       border: 1px solid var(--separator);
       color: var(--text);
       backdrop-filter: blur(20px);
@@ -802,7 +998,7 @@ export function getStyles () {
       bottom: auto;
       transform: none;
       opacity: 1;
-      background: rgba(44, 44, 46, 0.96);
+      background: var(--toast-bg);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       color: var(--text);
@@ -811,13 +1007,13 @@ export function getStyles () {
     }
 
     .flash-message.warning {
-      border-color: rgba(255, 159, 10, 0.3);
-      color: #ffd180;
+      border-color: var(--warning);
+      color: var(--warning);
     }
 
     .flash-message.error {
-      border-color: rgba(255, 69, 58, 0.35);
-      color: #ff9c95;
+      border-color: var(--danger);
+      color: var(--danger);
     }
 
     /* ─── Modal ──────────────────────────────────────────────── */
@@ -825,7 +1021,7 @@ export function getStyles () {
     .modal {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.62);
+      background: rgba(0, 0, 0, 0.56);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
       align-items: center;
@@ -839,9 +1035,9 @@ export function getStyles () {
       width: min(100%, 400px);
       border-radius: 20px;
       border: 1px solid var(--separator);
-      background: #2c2c2e;
+      background: var(--surface);
       padding: 24px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+      box-shadow: var(--shadow-md);
     }
 
     .modal-card h3 {
@@ -856,52 +1052,6 @@ export function getStyles () {
       justify-content: end;
       gap: 8px;
       margin-top: 14px;
-    }
-
-    /* ─── Loading overlay ────────────────────────────────────── */
-
-    .loading-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
-    }
-
-    .loading-overlay.visible {
-      opacity: 1;
-      visibility: visible;
-    }
-
-    /* System-style activity indicator */
-    .loading-spinner {
-      width: 28px;
-      height: 28px;
-      border: 2.5px solid rgba(255, 255, 255, 0.14);
-      border-top-color: rgba(255, 255, 255, 0.88);
-      border-radius: 50%;
-      animation: spin 0.65s linear infinite;
-    }
-
-    .loading-text {
-      margin-top: 14px;
-      color: var(--text-secondary);
-      font-size: 0.875rem;
-      font-weight: 500;
-    }
-
-    @keyframes spin {
-      to {
-        transform: rotate(360deg);
-      }
     }
 
     /* ─── Responsive ─────────────────────────────────────────── */
@@ -924,7 +1074,7 @@ export function getStyles () {
       .hero-card {
         flex-direction: column;
         align-items: start;
-        padding: 20px;
+        padding: 18px;
       }
 
       .toolbar {

@@ -1,5 +1,5 @@
 const WINDOW_MS = 60_000
-const DEFAULT_LIMIT = 8
+const DEFAULT_LIMIT = 24
 const memoryHits = new Map()
 
 export async function consumeGenerateRateLimit (env, ip, {

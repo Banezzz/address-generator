@@ -142,4 +142,32 @@ describe('matchesSelectedSubregion', () => {
       }
     })).toBe(false)
   })
+
+  it('handles Turkish dotless i and diacritics when matching Türkiye cities', () => {
+    expect(matchesSelectedSubregion({
+      regionId: 'TR',
+      subregionId: 'ISTANBUL',
+      address: {
+        town: 'Kadıköy',
+        province: 'İstanbul',
+        'ISO3166-2-lvl4': 'TR-34'
+      },
+      data: {
+        display_name: 'General Asım Gündüz Caddesi, Osmanağa Mahallesi, Kadıköy, İstanbul, 34714, Türkiye'
+      }
+    })).toBe(true)
+
+    expect(matchesSelectedSubregion({
+      regionId: 'TR',
+      subregionId: 'IZMIR',
+      address: {
+        town: 'Kadıköy',
+        province: 'İstanbul',
+        'ISO3166-2-lvl4': 'TR-34'
+      },
+      data: {
+        display_name: 'General Asım Gündüz Caddesi, Osmanağa Mahallesi, Kadıköy, İstanbul, 34714, Türkiye'
+      }
+    })).toBe(false)
+  })
 })

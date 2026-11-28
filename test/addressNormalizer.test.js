@@ -172,10 +172,72 @@ describe('normalizeGeocodeResult', () => {
     expect(result).not.toBeNull()
     expect(result.admin).toBe('महाराष्ट्र')
     expect(result.city).toBe('मुंबई')
-    expect(result.district).toBe('खार')
+    expect(result.district).toBe('Adarsh Nagar')
     expect(result.postalCode).toBe('400050')
     expect(result.fullAddress).toContain('Dr. BR Ambedkar Road')
     expect(result.fullAddress).toContain('मुंबई')
+  })
+
+  it('falls back to Devanagari district when no Latin district field exists in India', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'IN',
+      regionConfig: getRegionConfig('IN'),
+      subregionId: 'MUMBAI',
+      location: { lat: 19.0596, lng: 72.8295 },
+      stage: 'strict',
+      data: {
+        lat: '19.0596',
+        lon: '72.8295',
+        display_name: '23, Dr. BR Ambedkar Road, खार, मुंबई, महाराष्ट्र, 400050, भारत',
+        address: {
+          country_code: 'in',
+          country: 'India',
+          state: 'Maharashtra',
+          city: 'Mumbai',
+          suburb: 'खार',
+          road: 'Dr. BR Ambedkar Road',
+          house_number: '23',
+          postcode: '400050'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.district).toBe('खार')
+  })
+
+  it('normalizes Turkish addresses where province and town omit city', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'TR',
+      regionConfig: getRegionConfig('TR'),
+      subregionId: 'ISTANBUL',
+      location: { lat: 40.9903, lng: 29.0291 },
+      stage: 'strict',
+      data: {
+        lat: '40.9903',
+        lon: '29.0291',
+        display_name: '16/A, General Asım Gündüz Caddesi, Osmanağa Mahallesi, Kadıköy, İstanbul, 34714, Türkiye',
+        address: {
+          country_code: 'tr',
+          country: 'Türkiye',
+          province: 'İstanbul',
+          town: 'Kadıköy',
+          suburb: 'Osmanağa Mahallesi',
+          road: 'General Asım Gündüz Caddesi',
+          house_number: '16/A',
+          postcode: '34714',
+          'ISO3166-2-lvl4': 'TR-34'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.street).toBe('General Asım Gündüz Caddesi No:16/A')
+    expect(result.city).toBe('Kadıköy')
+    expect(result.district).toBe('Osmanağa Mahallesi')
+    expect(result.admin).toBe('İstanbul')
+    expect(result.postalCode).toBe('34714')
+    expect(result.fullAddress).toBe('Osmanağa Mahallesi, General Asım Gündüz Caddesi No:16/A, 34714 Kadıköy/İstanbul, Türkiye')
   })
 })
 

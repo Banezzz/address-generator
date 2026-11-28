@@ -4,7 +4,7 @@ import { US_STATE_COORDINATES } from '../regions/usData.js'
 export { US_STATE_COORDINATES }
 
 export const REGION_SEEDS = Object.fromEntries(
-  ['HK', 'SG', 'JP', 'TW', 'TH', 'VN', 'KR', 'IN']
+  ['HK', 'SG', 'JP', 'TW', 'TH', 'VN', 'KR', 'IN', 'TR']
     .map(id => [id, getRegion(id)?.seeds])
     .filter(([, seeds]) => seeds)
 )

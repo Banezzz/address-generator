@@ -1,8 +1,15 @@
-const CACHE_VERSION = 1
+import { defaultRandom, randomIndex } from '../formatters.js'
+
+const CACHE_VERSION = 2
 const CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 const CACHE_TTL_MS = CACHE_TTL_SECONDS * 1000
-const MAX_HITS = 20
+const MAX_HITS = 24
+const WARM_POOL_TARGET = 10
 const memoryCache = new Map()
+
+export function normalizeAddressKey (value) {
+  return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
+}
 
 export async function readCachedHits (env, regionId, subregionId) {
   const key = cacheKey(regionId, subregionId)
@@ -28,9 +35,14 @@ export async function writeCachedHit (env, regionId, subregionId, address) {
     return hits
   }
 
+  const nextAddressKey = normalizeAddressKey(address.fullAddress)
   const next = [
     entry,
-    ...hits.filter(hit => hit.lat !== entry.lat || hit.lng !== entry.lng)
+    ...hits.filter(hit => {
+      const sameCoords = hit.lat === entry.lat && hit.lng === entry.lng
+      const sameAddress = nextAddressKey && normalizeAddressKey(hit?.address?.fullAddress) === nextAddressKey
+      return !sameCoords && !sameAddress
+    })
   ].slice(0, MAX_HITS)
 
   memoryCache.set(key, next)
@@ -38,16 +50,33 @@ export async function writeCachedHit (env, regionId, subregionId, address) {
   return next
 }
 
-export function pickCachedHit (hits, randomFn = Math.random) {
+export function filterExcludedHits (hits, excludedAddresses = []) {
+  if (!Array.isArray(excludedAddresses) || excludedAddresses.length === 0) {
+    return hits
+  }
+
+  const excluded = new Set(excludedAddresses.map(normalizeAddressKey).filter(Boolean))
+  if (excluded.size === 0) {
+    return hits
+  }
+
+  return hits.filter(hit => !excluded.has(normalizeAddressKey(hit?.address?.fullAddress)))
+}
+
+export function pickCachedHit (hits, randomFn = defaultRandom) {
   if (!hits.length) {
     return null
   }
 
-  return hits[Math.floor(randomFn() * hits.length)]
+  return hits[randomIndex(hits.length, randomFn)]
 }
 
 export function shouldServeCachedResult (hits, forceRefresh) {
   return !forceRefresh && hits.length > 0
+}
+
+export function shouldWarmCacheInBackground (hits, forceRefresh) {
+  return !forceRefresh && hits.length > 0 && hits.length < WARM_POOL_TARGET
 }
 
 export function isValidCachedHit (hit, regionId, subregionId) {

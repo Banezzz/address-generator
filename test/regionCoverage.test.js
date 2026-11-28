@@ -17,7 +17,8 @@ describe('region coverage', () => {
       'TH',
       'VN',
       'KR',
-      'IN'
+      'IN',
+      'TR'
     ])
 
     for (const region of REGION_CONFIGS) {
@@ -63,5 +64,10 @@ describe('region coverage', () => {
   it('gives India a timeout and jitter for large metro areas', () => {
     expect(REGION_ADDRESS_TIMEOUT_MS.IN).toBe(25000)
     expect(REGION_JITTER.IN).toBe(0.02)
+  })
+
+  it('gives Türkiye a timeout and jitter for urban centers', () => {
+    expect(REGION_ADDRESS_TIMEOUT_MS.TR).toBe(22000)
+    expect(REGION_JITTER.TR).toBe(0.016)
   })
 })

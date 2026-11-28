@@ -1,15 +1,19 @@
 import { hasRegion } from '../regions/index.js'
 import { GenerateError } from '../services/address/errors.js'
-import { buildGeneratedResult } from '../services/generateResult.js'
+import { buildGeneratedResult, readGenerateOptions } from '../services/generateResult.js'
 import { readClientIp } from './clientIp.js'
 import { consumeGenerateRateLimit } from './rateLimit.js'
 import { htmlResponse } from './response.js'
 import { renderApp, renderErrorPage } from '../ui/template.js'
 
 export async function handlePageRequest (context) {
-  const requestedRegion = context.url.searchParams.get('region') || ''
-  const requestedSubregion = context.url.searchParams.get('subregion') || ''
-  const forceRefresh = context.url.searchParams.has('refresh')
+  const {
+    regionId: requestedRegion,
+    subregionId: requestedSubregion,
+    forceRefresh,
+    excludeAddresses,
+    excludeName
+  } = readGenerateOptions(context.url)
 
   if (requestedRegion && !hasRegion(requestedRegion)) {
     return htmlResponse(renderErrorPage({
@@ -37,7 +41,10 @@ export async function handlePageRequest (context) {
       fetchFn: context.fetchFn,
       requestId: context.requestId,
       env: context.env,
+      ctx: context.ctx,
       forceRefresh,
+      excludeAddresses,
+      excludeName,
       logger: console
     })
 

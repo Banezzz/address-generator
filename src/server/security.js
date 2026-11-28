@@ -4,9 +4,9 @@ const HTML_CSP = [
   "form-action 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
-  "script-src 'self'",
+  "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self'",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "img-src 'self' data: https:",
   "font-src 'self' data:",
   'frame-src https://www.google.com'

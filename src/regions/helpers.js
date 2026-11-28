@@ -1,4 +1,4 @@
-import { formatStreet, pickFirst, stripDiacritics } from '../services/formatters.js'
+import { formatStreet, pickFirst, randomIndex, stripDiacritics } from '../services/formatters.js'
 
 export function normalizeText (value) {
   return stripDiacritics(String(value ?? ''))
@@ -86,11 +86,11 @@ export function matchCountryCode (address, countryCode, extraCodes = []) {
 }
 
 export function randomDigits (length) {
-  return Array.from({ length }, () => Math.floor(Math.random() * 10)).join('')
+  return Array.from({ length }, () => randomIndex(10)).join('')
 }
 
 export function pick (values) {
-  return values[Math.floor(Math.random() * values.length)]
+  return values[randomIndex(values.length)]
 }
 
 export function toPublicConfig (region) {
@@ -98,6 +98,8 @@ export function toPublicConfig (region) {
     id: region.id,
     label: region.label,
     nativeLabel: region.nativeLabel,
+    shortLabel: region.shortLabel || region.label,
+    flag: region.flag || '',
     countryCode: region.countryCode,
     languageHeader: region.languageHeader,
     subregionLabel: region.subregionLabel,

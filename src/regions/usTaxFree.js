@@ -6,6 +6,8 @@ export const region = {
   id: 'US_TAX_FREE',
   label: 'United States Tax-Free States',
   nativeLabel: '美国免税州',
+  shortLabel: 'US Tax-Free',
+  flag: '🇺🇸',
   subregionLabel: 'Tax-free state',
   subregionLabelNative: '免税州',
   subregions: usRegion.subregions.filter(option => TAX_FREE_STATE_CODES.includes(option.id)),

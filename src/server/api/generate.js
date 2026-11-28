@@ -1,4 +1,4 @@
-import { buildGeneratedResult } from '../../services/generateResult.js'
+import { buildGeneratedResult, readGenerateOptions } from '../../services/generateResult.js'
 import { GenerateError } from '../../services/address/errors.js'
 import { readClientIp } from '../clientIp.js'
 import { jsonResponse } from '../response.js'
@@ -15,16 +15,24 @@ export async function handleGenerate (context) {
     })
   }
 
-  const regionId = context.url.searchParams.get('region') || 'US'
-  const requestedSubregion = context.url.searchParams.get('subregion') || ''
-  const forceRefresh = context.url.searchParams.has('refresh')
+  const {
+    regionId: requestedRegion,
+    subregionId: requestedSubregion,
+    forceRefresh,
+    excludeAddresses,
+    excludeName
+  } = readGenerateOptions(context.url)
+  const regionId = requestedRegion || 'US'
   const result = await buildGeneratedResult({
     regionId,
     subregionId: requestedSubregion,
     fetchFn: context.fetchFn,
     requestId: context.requestId,
     env: context.env,
+    ctx: context.ctx,
     forceRefresh,
+    excludeAddresses,
+    excludeName,
     logger: console
   })
 
@@ -36,6 +44,8 @@ export async function handleGenerate (context) {
     subregionId: result.subregionId,
     regionLabel: result.regionConfig.label,
     regionNativeLabel: result.regionConfig.nativeLabel,
+    regionShortLabel: result.regionConfig.shortLabel || result.regionConfig.label,
+    regionFlag: result.regionConfig.flag || '',
     adminLabel: result.regionConfig.adminLabel,
     adminLabelNative: result.regionConfig.adminLabelNative,
     postalLabel: result.regionConfig.postalLabel,

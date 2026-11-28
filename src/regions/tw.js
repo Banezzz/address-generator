@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const TW_AREAS = [
   { id: 'TAIPEI', label: 'Taipei / 台北' },
@@ -12,6 +12,8 @@ export const region = {
   id: 'TW',
   label: 'Taiwan',
   nativeLabel: '台湾',
+  shortLabel: 'Taiwan',
+  flag: '🇹🇼',
   countryCode: 'tw',
   languageHeader: 'zh-TW,en;q=0.8',
   subregionLabel: 'Area',
@@ -63,11 +65,49 @@ export const region = {
       { lat: 22.6789, lng: 120.2978 }
     ]
   },
-  names: [
-    { nativeFamily: '林', nativeGiven: '語彤', latinGiven: 'Yu-Tung', latinFamily: 'Lin', gender: 'Female' },
-    { nativeFamily: '陳', nativeGiven: '冠廷', latinGiven: 'Kuan-Ting', latinFamily: 'Chen', gender: 'Male' },
-    { nativeFamily: '張', nativeGiven: '宥晴', latinGiven: 'Yu-Ching', latinFamily: 'Chang', gender: 'Female' },
-    { nativeFamily: '王', nativeGiven: '柏翰', latinGiven: 'Po-Han', latinFamily: 'Wang', gender: 'Male' }
+  givenNames: [
+    { native: '語彤', latin: 'Yu-Tung', gender: 'Female' },
+    { native: '宥晴', latin: 'Yu-Ching', gender: 'Female' },
+    { native: '品妍', latin: 'Pin-Yen', gender: 'Female' },
+    { native: '詠晴', latin: 'Yung-Ching', gender: 'Female' },
+    { native: '思穎', latin: 'Szu-Ying', gender: 'Female' },
+    { native: '佳穎', latin: 'Chia-Ying', gender: 'Female' },
+    { native: '詩涵', latin: 'Shih-Han', gender: 'Female' },
+    { native: '心怡', latin: 'Hsin-Yi', gender: 'Female' },
+    { native: '宇晴', latin: 'Yu-Ching', gender: 'Female' },
+    { native: '怡君', latin: 'Yi-Chun', gender: 'Female' },
+    { native: '冠廷', latin: 'Kuan-Ting', gender: 'Male' },
+    { native: '柏翰', latin: 'Po-Han', gender: 'Male' },
+    { native: '承翰', latin: 'Cheng-Han', gender: 'Male' },
+    { native: '宇軒', latin: 'Yu-Hsuan', gender: 'Male' },
+    { native: '宥廷', latin: 'Yu-Ting', gender: 'Male' },
+    { native: '冠宇', latin: 'Kuan-Yu', gender: 'Male' },
+    { native: '子軒', latin: 'Tzu-Hsuan', gender: 'Male' },
+    { native: '家豪', latin: 'Chia-Hao', gender: 'Male' },
+    { native: '宗翰', latin: 'Tsung-Han', gender: 'Male' },
+    { native: '彥廷', latin: 'Yen-Ting', gender: 'Male' }
+  ],
+  familyNames: [
+    { native: '陳', latin: 'Chen' },
+    { native: '林', latin: 'Lin' },
+    { native: '黃', latin: 'Huang' },
+    { native: '張', latin: 'Chang' },
+    { native: '李', latin: 'Lee' },
+    { native: '王', latin: 'Wang' },
+    { native: '吳', latin: 'Wu' },
+    { native: '劉', latin: 'Liu' },
+    { native: '蔡', latin: 'Tsai' },
+    { native: '楊', latin: 'Yang' },
+    { native: '許', latin: 'Hsu' },
+    { native: '鄭', latin: 'Cheng' },
+    { native: '謝', latin: 'Hsieh' },
+    { native: '郭', latin: 'Kuo' },
+    { native: '洪', latin: 'Hung' },
+    { native: '邱', latin: 'Chiu' },
+    { native: '曾', latin: 'Tseng' },
+    { native: '廖', latin: 'Liao' },
+    { native: '賴', latin: 'Lai' },
+    { native: '周', latin: 'Chou' }
   ],
   phonePrefixes: {
     TAIPEI: ['2'],
@@ -161,12 +201,16 @@ export const region = {
 
   buildPhone (subregionId) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    const prefix = pick(prefixes)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const phone = `+886 ${prefix} ${randomDigits(4)} ${randomDigits(4)}`
+    const mid = randomDigits(4)
+    const tail = randomDigits(4)
+    const phone = `+886 ${prefix} ${mid} ${tail}`
 
     return {
       prefix,
+      callingCode: '+886',
+      national: `0${prefix}${mid}${tail}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
     }

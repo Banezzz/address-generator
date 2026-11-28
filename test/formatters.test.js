@@ -140,6 +140,8 @@ describe('stripDiacritics', () => {
     expect(stripDiacritics('café')).toBe('cafe')
     expect(stripDiacritics('naïve')).toBe('naive')
     expect(stripDiacritics('東京')).toBe('東京')
+    expect(stripDiacritics('İstanbul Kadıköy')).toBe('Istanbul Kadikoy')
+    expect(stripDiacritics('Đà Nẵng')).toBe('Da Nang')
   })
 })
 

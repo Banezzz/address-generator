@@ -1,4 +1,4 @@
-import { joinNonEmpty, pickFirst } from '../services/formatters.js'
+import { joinNonEmpty, pickFirst, randomIndex } from '../services/formatters.js'
 import { collectParts, matchCountryCode, normalizeText, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 import { TAX_FREE_STATE_CODES, US_AREA_CODES, US_STATE_COORDINATES, US_STATES } from './usData.js'
 
@@ -6,19 +6,66 @@ export { TAX_FREE_STATE_CODES, US_AREA_CODES, US_STATE_COORDINATES, US_STATES }
 
 export const US_STATE_MAP = new Map(US_STATES.map(state => [state.abbr, state]))
 
-const US_NAMES = [
-  { given: 'Seth', family: 'Kling', gender: 'Male' },
-  { given: 'Avery', family: 'Monroe', gender: 'Female' },
-  { given: 'Jordan', family: 'Parker', gender: 'Male' },
-  { given: 'Natalie', family: 'Brooks', gender: 'Female' },
-  { given: 'Miles', family: 'Bennett', gender: 'Male' },
-  { given: 'Claire', family: 'Dawson', gender: 'Female' }
+const US_GIVEN_NAMES = [
+  { latin: 'Liam', gender: 'Male' },
+  { latin: 'Noah', gender: 'Male' },
+  { latin: 'Ethan', gender: 'Male' },
+  { latin: 'Lucas', gender: 'Male' },
+  { latin: 'Mason', gender: 'Male' },
+  { latin: 'Logan', gender: 'Male' },
+  { latin: 'Caleb', gender: 'Male' },
+  { latin: 'Nathan', gender: 'Male' },
+  { latin: 'Owen', gender: 'Male' },
+  { latin: 'Julian', gender: 'Male' },
+  { latin: 'Wyatt', gender: 'Male' },
+  { latin: 'Miles', gender: 'Male' },
+  { latin: 'Olivia', gender: 'Female' },
+  { latin: 'Emma', gender: 'Female' },
+  { latin: 'Sophia', gender: 'Female' },
+  { latin: 'Hannah', gender: 'Female' },
+  { latin: 'Claire', gender: 'Female' },
+  { latin: 'Natalie', gender: 'Female' },
+  { latin: 'Audrey', gender: 'Female' },
+  { latin: 'Grace', gender: 'Female' },
+  { latin: 'Maya', gender: 'Female' },
+  { latin: 'Chloe', gender: 'Female' },
+  { latin: 'Avery', gender: 'Female' },
+  { latin: 'Elena', gender: 'Female' }
+]
+
+const US_FAMILY_NAMES = [
+  { latin: 'Anderson' },
+  { latin: 'Bennett' },
+  { latin: 'Brooks' },
+  { latin: 'Carter' },
+  { latin: 'Cooper' },
+  { latin: 'Dawson' },
+  { latin: 'Edwards' },
+  { latin: 'Fisher' },
+  { latin: 'Foster' },
+  { latin: 'Graham' },
+  { latin: 'Harrison' },
+  { latin: 'Hayes' },
+  { latin: 'Howard' },
+  { latin: 'Jenkins' },
+  { latin: 'Miller' },
+  { latin: 'Mitchell' },
+  { latin: 'Monroe' },
+  { latin: 'Morgan' },
+  { latin: 'Parker' },
+  { latin: 'Reynolds' },
+  { latin: 'Sullivan' },
+  { latin: 'Turner' },
+  { latin: 'Walker' },
+  { latin: 'Wright' }
 ]
 
 export const region = {
   id: 'US',
   label: 'United States',
   nativeLabel: '美国',
+  shortLabel: 'US',
+  flag: '🇺🇸',
   countryCode: 'us',
   languageHeader: 'en-US,en;q=0.9',
   subregionLabel: 'State',
@@ -32,7 +79,8 @@ export const region = {
     label: `${state.full} (${state.abbr})`
   })),
   seeds: US_STATE_COORDINATES,
-  names: US_NAMES,
+  givenNames: US_GIVEN_NAMES,
+  familyNames: US_FAMILY_NAMES,
   jitter: 0.085,
   timeoutMs: 15000,
   nameStyle: 'western',
@@ -132,19 +180,21 @@ export const region = {
   },
 
   buildFullName (person) {
-    return `${person.given} ${person.family}`
+    return `${person.given || person.latinGiven} ${person.family || person.latinFamily}`
   },
 
   buildPhone (subregionId) {
     const prefixes = US_AREA_CODES[subregionId] || ['202']
     const prefix = pick(prefixes)
     const stateName = US_STATE_MAP.get(subregionId)?.full || subregionId
-    const exchange = String(Math.floor(200 + Math.random() * 700)).padStart(3, '0')
+    const exchange = String(200 + randomIndex(700)).padStart(3, '0')
     const line = randomDigits(4)
     const phone = `+1 (${prefix}) ${exchange}-${line}`
 
     return {
       prefix,
+      callingCode: '+1',
+      national: `${prefix}${exchange}${line}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${stateName} so phone numbers look authentic in sign-up forms.`
     }

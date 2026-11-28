@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const TH_AREAS = [
   { id: 'BANGKOK', label: 'Bangkok / กรุงเทพมหานคร' },
@@ -12,6 +12,8 @@ export const region = {
   id: 'TH',
   label: 'Thailand',
   nativeLabel: '泰国',
+  shortLabel: 'Thailand',
+  flag: '🇹🇭',
   countryCode: 'th',
   languageHeader: 'th,en;q=0.8',
   subregionLabel: 'Area',
@@ -63,11 +65,49 @@ export const region = {
       { lat: 12.9123, lng: 100.8789 }
     ]
   },
-  names: [
-    { nativeFamily: 'ชัยวัฒน์', nativeGiven: 'นรินทร์', latinGiven: 'Narin', latinFamily: 'Chaiwat', gender: 'Male' },
-    { nativeFamily: 'ศรีสุข', nativeGiven: 'พิมพ์ชนก', latinGiven: 'Pimchanok', latinFamily: 'Srisuk', gender: 'Female' },
-    { nativeFamily: 'บุญมี', nativeGiven: 'ธีรภัทร', latinGiven: 'Teerapat', latinFamily: 'Boonmee', gender: 'Male' },
-    { nativeFamily: 'อินทร์แก้ว', nativeGiven: 'กมลชนก', latinGiven: 'Kamonchanok', latinFamily: 'Intakaew', gender: 'Female' }
+  givenNames: [
+    { native: 'นรินทร์', latin: 'Narin', gender: 'Male' },
+    { native: 'ธีรภัทร', latin: 'Teerapat', gender: 'Male' },
+    { native: 'ธนากร', latin: 'Thanakorn', gender: 'Male' },
+    { native: 'ณัฐวุฒิ', latin: 'Nattawut', gender: 'Male' },
+    { native: 'กิตติพงษ์', latin: 'Kittipong', gender: 'Male' },
+    { native: 'ปวีณ', latin: 'Paween', gender: 'Male' },
+    { native: 'ศุภชัย', latin: 'Supachai', gender: 'Male' },
+    { native: 'วรพล', latin: 'Woraphon', gender: 'Male' },
+    { native: 'ภูมิพัฒน์', latin: 'Phumipat', gender: 'Male' },
+    { native: 'อนุชา', latin: 'Anucha', gender: 'Male' },
+    { native: 'พิมพ์ชนก', latin: 'Pimchanok', gender: 'Female' },
+    { native: 'กมลชนก', latin: 'Kamonchanok', gender: 'Female' },
+    { native: 'สุภาพร', latin: 'Supaporn', gender: 'Female' },
+    { native: 'ณัฐธิดา', latin: 'Nattida', gender: 'Female' },
+    { native: 'กัญญารัตน์', latin: 'Kanyarat', gender: 'Female' },
+    { native: 'ชลธิชา', latin: 'Chonthicha', gender: 'Female' },
+    { native: 'ปิยะนุช', latin: 'Piyanuch', gender: 'Female' },
+    { native: 'ภัทรวดี', latin: 'Pattarawadee', gender: 'Female' },
+    { native: 'ศิริพร', latin: 'Siriporn', gender: 'Female' },
+    { native: 'อรทัย', latin: 'Orathai', gender: 'Female' }
+  ],
+  familyNames: [
+    { native: 'ชัยวัฒน์', latin: 'Chaiwat' },
+    { native: 'ศรีสุข', latin: 'Srisuk' },
+    { native: 'บุญมี', latin: 'Boonmee' },
+    { native: 'อินทร์แก้ว', latin: 'Intakaew' },
+    { native: 'สุขใจ', latin: 'Sukjai' },
+    { native: 'ทองดี', latin: 'Thongdee' },
+    { native: 'วงศ์สวัสดิ์', latin: 'Wongsawat' },
+    { native: 'แสงทอง', latin: 'Saengthong' },
+    { native: 'รัตนากร', latin: 'Rattanakorn' },
+    { native: 'จันทร์เพ็ญ', latin: 'Chanpen' },
+    { native: 'เจริญสุข', latin: 'Charoensuk' },
+    { native: 'พิทักษ์', latin: 'Phithak' },
+    { native: 'พลอยงาม', latin: 'Ployngam' },
+    { native: 'สายชล', latin: 'Saichon' },
+    { native: 'ประเสริฐ', latin: 'Prasert' },
+    { native: 'คำดี', latin: 'Khamdee' },
+    { native: 'มงคล', latin: 'Mongkol' },
+    { native: 'สมหวัง', latin: 'Somwang' },
+    { native: 'ปานทอง', latin: 'Panthong' },
+    { native: 'เรืองเดช', latin: 'Ruangdej' }
   ],
   phonePrefixes: {
     BANGKOK: ['2'],
@@ -161,14 +201,16 @@ export const region = {
 
   buildPhone (subregionId) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    const prefix = pick(prefixes)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const phone = prefix.length === 1
-      ? `+66 ${prefix} ${randomDigits(3)} ${randomDigits(4)}`
-      : `+66 ${prefix} ${randomDigits(3)} ${randomDigits(3)}`
+    const mid = randomDigits(3)
+    const tail = prefix.length === 1 ? randomDigits(4) : randomDigits(3)
+    const phone = `+66 ${prefix} ${mid} ${tail}`
 
     return {
       prefix,
+      callingCode: '+66',
+      national: `0${prefix}${mid}${tail}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
     }

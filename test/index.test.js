@@ -64,6 +64,8 @@ describe('handleRequest', () => {
     expect(html).toMatch(/\/assets\/app\.[a-z0-9]+\.js/)
     expect(html).toMatch(/\/assets\/app\.[a-z0-9]+\.css/)
     expect(csp).not.toContain("'unsafe-inline'")
+    expect(csp).toContain('https://static.cloudflareinsights.com')
+    expect(csp).toContain('https://cloudflareinsights.com')
   })
 
   it('returns JSON from /api/generate with a mocked Nominatim response', async () => {
@@ -94,7 +96,7 @@ describe('handleRequest', () => {
     expect(body.subregionId).toBe('CA')
     expect(body.address.fullAddress).toContain('Market St')
     expect(body.profile.phone).toMatch(/^\+1/)
-    expect(body.emailEntry.address).toContain('@placeholder.invalid')
+    expect(body.emailEntry.address).toContain('@example.com')
     expect(fetchFn).toHaveBeenCalled()
   })
 

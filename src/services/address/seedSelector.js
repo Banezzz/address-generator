@@ -1,5 +1,6 @@
 import { getRegion } from '../../regions/index.js'
 import { getSeedCoordinates } from '../../config/seeds.js'
+import { defaultRandom, randomIndex } from '../formatters.js'
 import { ATTEMPTS_PER_RETRY } from './constants.js'
 
 export function getRandomLocation ({
@@ -9,7 +10,8 @@ export function getRandomLocation ({
   stage = 'strict',
   attempt = 0,
   retry = 0,
-  randomFn = Math.random
+  seedOffset = 0,
+  randomFn = defaultRandom
 }) {
   const region = getRegion(regionId)
   const seeds = getSeedCoordinates(regionId, subregionId, scope)
@@ -18,8 +20,8 @@ export function getRandomLocation ({
   }
 
   const seedIndex = region?.shouldCycleSeeds()
-    ? (retry * ATTEMPTS_PER_RETRY + attempt) % seeds.length
-    : Math.floor(randomFn() * seeds.length)
+    ? (seedOffset + retry * ATTEMPTS_PER_RETRY + attempt) % seeds.length
+    : randomIndex(seeds.length, randomFn)
   const seed = seeds[seedIndex]
 
   if (region?.preferExactSeed({ scope, stage, attempt, seedCount: seeds.length })) {

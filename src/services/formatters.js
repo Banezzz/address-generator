@@ -72,8 +72,35 @@ export function formatCoordinates (lat, lng) {
 
 export function stripDiacritics (value) {
   return String(value ?? '')
+    .replace(/ı/g, 'i')
+    .replace(/İ/g, 'I')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/ß/g, 'ss')
+    .replace(/ø/g, 'o')
+    .replace(/Ø/g, 'O')
+    .replace(/ł/g, 'l')
+    .replace(/Ł/g, 'L')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+}
+
+export function defaultRandom () {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buffer = new Uint32Array(1)
+    crypto.getRandomValues(buffer)
+    return buffer[0] / 4294967296
+  }
+
+  return Math.random()
+}
+
+export function randomIndex (length, randomFn = defaultRandom) {
+  if (!length || length <= 1) {
+    return 0
+  }
+
+  return Math.min(length - 1, Math.floor(randomFn() * length))
 }
 
 export function slugify (value) {
@@ -90,4 +117,22 @@ export function getShortLabel (text) {
 export function maybePostal (value) {
   const text = String(value ?? '').trim()
   return text || 'N/A'
+}
+
+export function htmlToPlainText (raw) {
+  return String(raw ?? '')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0?39;/gi, "'")
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }

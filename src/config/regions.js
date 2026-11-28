@@ -1,3 +1,4 @@
+import { randomIndex } from '../services/formatters.js'
 import {
   getRegion,
   hasRegion,
@@ -10,6 +11,7 @@ import {
   TAX_FREE_STATE_CODES,
   TH_AREAS,
   toPublicConfig,
+  TR_AREAS,
   TW_AREAS,
   US_STATE_MAP,
   US_STATES,
@@ -24,6 +26,7 @@ export {
   SG_AREAS,
   TAX_FREE_STATE_CODES,
   TH_AREAS,
+  TR_AREAS,
   TW_AREAS,
   US_STATE_MAP,
   US_STATES,
@@ -55,7 +58,7 @@ export function resolveSubregion (regionId, subregionId) {
   if (subregionId && options.some(option => option.id === subregionId)) {
     return subregionId
   }
-  return options[Math.floor(Math.random() * options.length)].id
+  return options[randomIndex(options.length)].id
 }
 
 export { getRegion, hasRegion }
