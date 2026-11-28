@@ -64,6 +64,8 @@ describe('handleRequest', () => {
     expect(html).toMatch(/\/assets\/app\.[a-z0-9]+\.js/)
     expect(html).toMatch(/\/assets\/app\.[a-z0-9]+\.css/)
     expect(csp).not.toContain("'unsafe-inline'")
+    expect(csp).toContain('https://static.cloudflareinsights.com')
+    expect(csp).toContain('https://cloudflareinsights.com')
   })
 
   it('returns JSON from /api/generate with a mocked Nominatim response', async () => {

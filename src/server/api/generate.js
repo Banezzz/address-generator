@@ -44,6 +44,8 @@ export async function handleGenerate (context) {
     subregionId: result.subregionId,
     regionLabel: result.regionConfig.label,
     regionNativeLabel: result.regionConfig.nativeLabel,
+    regionShortLabel: result.regionConfig.shortLabel || result.regionConfig.label,
+    regionFlag: result.regionConfig.flag || '',
     adminLabel: result.regionConfig.adminLabel,
     adminLabelNative: result.regionConfig.adminLabelNative,
     postalLabel: result.regionConfig.postalLabel,

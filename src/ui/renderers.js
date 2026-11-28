@@ -1,7 +1,18 @@
 import { escapeHtml } from '../services/formatters.js'
 
 export function renderInfoRow (row) {
-  const secondary = row.secondary ? `<div class="info-secondary">${escapeHtml(row.secondary)}</div>` : ''
+  const secondary = row.secondary && row.secondary !== row.value
+    ? `<div class="info-secondary">${escapeHtml(row.secondary)}</div>`
+    : ''
+  const chip = row.chipValue
+    ? `<button type="button" class="inline-chip" data-copy-value="${escapeHtml(row.chipValue)}" data-copy-label="${escapeHtml(row.chipCopyLabel || row.label || '')}">${escapeHtml(row.chipLabel || row.chipValue)}</button>`
+    : ''
+  const actionChip = row.actionName
+    ? `<button type="button" class="inline-chip accent" data-action="${escapeHtml(row.actionName)}">${escapeHtml(row.actionLabel || '')}</button>`
+    : ''
+  const footer = (secondary || chip || actionChip)
+    ? `<div class="info-extra">${secondary}${chip}${actionChip}</div>`
+    : ''
   const spanClass = row.span ? ` ${escapeHtml(row.span)}` : ''
   const label = row.label || ''
 
@@ -11,7 +22,7 @@ export function renderInfoRow (row) {
     </div>
     <div class="info-value">
       <span>${escapeHtml(row.value || '')}</span>
-      ${secondary}
+      ${footer}
     </div>
   </article>`
 }
@@ -27,9 +38,9 @@ export function renderInboxPanel () {
     </div>
     <div class="inbox-meta" id="inboxMeta" aria-live="polite"></div>
     <div class="inbox-actions" id="inboxActions"></div>
-    <div class="inbox-list" id="inboxList"></div>
-    <div class="inbox-detail" id="inboxDetail"></div>
-    <div class="inbox-attribution">Inbox provider: <a href="https://mail.tm" target="_blank" rel="noreferrer">mail.tm</a></div>
+    <div class="inbox-list" id="inboxList" hidden></div>
+    <div class="inbox-detail" id="inboxDetail" hidden></div>
+    <div class="inbox-attribution" id="inboxAttribution">Inbox provider: <a href="https://mail.tm" target="_blank" rel="noreferrer">mail.tm</a> · fallback Guerrilla Mail</div>
   </div>`
 }
 
@@ -40,7 +51,10 @@ export function renderSavedPanel () {
         <span class="section-kicker">本地保存 / Local Vault</span>
         <h3>Saved addresses</h3>
       </div>
-      <button class="ghost-btn small" type="button" data-action="export-csv">导出 CSV</button>
+      <div class="card-heading-actions">
+        <button class="ghost-btn small" type="button" data-action="export-json">JSON</button>
+        <button class="ghost-btn small" type="button" data-action="export-csv">CSV</button>
+      </div>
     </div>
     <div class="saved-list" id="savedAddressesList"></div>
   </div>`
@@ -50,11 +64,11 @@ export function renderNotesPanel () {
   return `<div class="about-card">
     <span class="section-kicker">说明 / Notes</span>
     <ul>
-      <li>Addresses come from OpenStreetMap reverse geocoding and are meant for form testing.</li>
-      <li>Names and phone numbers are synthetic and only region-matched, not real people.</li>
-      <li>Click any result field to copy it. Use Copy ID for a ready-to-paste identity block.</li>
-      <li>The suggested @placeholder.invalid alias cannot receive mail. Create a live inbox to get a real mail.tm address.</li>
-      <li>Live inbox sessions stay in this browser tab and use same-origin Worker APIs.</li>
+      <li>切换国家/子区域或点击上方快捷标签会立即生成新地址，按键盘 <code>R</code> 键可快速换一条。</li>
+      <li>默认自动过滤本标签页最近已生成的地址与姓名，避免重复；点击「实时刷新」可直接向 OSM 请求最新点位。</li>
+      <li>点击任意字段卡片即可复制；电话支持单独复制「纯数字」本地号码以适配带区号前缀的表单。</li>
+      <li>默认 <code>@example.com</code> 邮箱用于通过格式校验；点击「创建真实临时邮箱」可真实接收验证码并自动提取 OTP。</li>
+      <li>临时收件箱使用同源 Worker 代理请求（优先 <code>mail.tm</code>，受限时自动切换 <code>Guerrilla Mail</code>），关闭标签页后自动销毁。</li>
     </ul>
   </div>`
 }

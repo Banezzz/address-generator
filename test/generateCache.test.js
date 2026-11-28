@@ -238,7 +238,7 @@ describe('generate cache and error classification', () => {
   it('rate-limits both the generate API and the HTML page', async () => {
     const fetchFn = nominatimFetch()
 
-    for (let index = 0; index < 8; index += 1) {
+    for (let index = 0; index < 24; index += 1) {
       const response = await handleRequest(
         new Request('https://example.com/api/generate?region=US&subregion=CA'),
         { fetchFn }
