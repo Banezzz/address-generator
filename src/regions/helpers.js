@@ -1,4 +1,4 @@
-import { formatStreet, getHouseNumber, pickFirst, randomIndex, stripDiacritics } from '../services/formatters.js'
+import { defaultRandom, formatStreet, getHouseNumber, pickFirst, randomIndex, stripDiacritics } from '../services/formatters.js'
 
 const NON_LATIN_SCRIPT_PATTERN = /[\u0590-\u0DFF\u0E00-\u0E7F\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/u
 
@@ -129,12 +129,32 @@ export function matchCountryCode (address, countryCode, extraCodes = []) {
   return code === countryCode || extraCodes.includes(code)
 }
 
-export function randomDigits (length) {
-  return Array.from({ length }, () => randomIndex(10)).join('')
+export function randomDigits (length, randomFn = defaultRandom) {
+  return Array.from({ length }, () => randomIndex(10, randomFn)).join('')
 }
 
-export function pick (values) {
-  return values[randomIndex(values.length)]
+export function pick (values, randomFn = defaultRandom) {
+  return values[randomIndex(values.length, randomFn)]
+}
+
+const BLOCKED_NANP_EXCHANGES = new Set(['555', '900', '958', '959', '976'])
+
+export function buildValidNanpExchange (randomFn = defaultRandom) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const first = 2 + randomIndex(8, randomFn)
+    const second = randomIndex(10, randomFn)
+    const third = randomIndex(10, randomFn)
+    const candidate = `${first}${second}${third}`
+    if (second === 1 && third === 1) {
+      continue
+    }
+    if (BLOCKED_NANP_EXCHANGES.has(candidate)) {
+      continue
+    }
+    return candidate
+  }
+
+  return '342'
 }
 
 export function toPublicConfig (region) {

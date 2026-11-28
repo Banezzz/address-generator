@@ -170,8 +170,23 @@ describe('generate cache and error classification', () => {
     for (let index = 0; index < 20; index += 1) {
       const profile = buildProfile({ regionId: 'US_TAX_FREE', subregionId: 'DE' })
       expect(profile.phoneNational).toMatch(/^\d{10}$/)
+      const exchange = profile.phoneNational.slice(3, 6)
+      expect(exchange).not.toBe('555')
+      expect(exchange.endsWith('11')).toBe(false)
+      expect(profile.birthDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       generated.add(profile.fullNameLatin)
     }
+
+    const jpProfile = buildProfile({ regionId: 'JP', subregionId: 'TOKYO' })
+    expect(jpProfile.phoneNational).toMatch(/^0(70|80|90)\d{8}$/)
+    const krProfile = buildProfile({ regionId: 'KR', subregionId: 'SEOUL' })
+    expect(krProfile.phoneNational).toMatch(/^010\d{8}$/)
+    const twProfile = buildProfile({ regionId: 'TW', subregionId: 'TAIPEI' })
+    expect(twProfile.phoneNational).toMatch(/^09\d{8}$/)
+    const thProfile = buildProfile({ regionId: 'TH', subregionId: 'BANGKOK' })
+    expect(thProfile.phoneNational).toMatch(/^0(6|8|9)\d{8}$/)
+    const vnProfile = buildProfile({ regionId: 'VN', subregionId: 'HCMC' })
+    expect(vnProfile.phoneNational).toMatch(/^0(3|7|8|9)\d{8}$/)
 
     expect(generated.size).toBeGreaterThan(8)
     const [excluded] = [...generated]

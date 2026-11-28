@@ -98,7 +98,8 @@ describe('handleRequest', () => {
     expect(body.subregionId).toBe('CA')
     expect(body.address.fullAddress).toContain('Market St')
     expect(body.profile.phone).toMatch(/^\+1/)
-    expect(body.emailEntry.address).toContain('@example.com')
+    expect(body.profile.birthDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(body.emailEntry.address).toMatch(/@(gmail\.com|outlook\.com|icloud\.com|proton\.me|yahoo\.com)$/)
     expect(fetchFn).toHaveBeenCalled()
   })
 

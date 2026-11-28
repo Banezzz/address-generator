@@ -238,6 +238,11 @@ describe('normalizeGeocodeResult', () => {
     expect(result.admin).toBe('İstanbul')
     expect(result.postalCode).toBe('34714')
     expect(result.fullAddress).toBe('Osmanağa Mahallesi, General Asım Gündüz Caddesi No:16/A, 34714 Kadıköy/İstanbul, Türkiye')
+    expect(result.streetAscii).toBe('General Asim Gunduz Caddesi No:16/A')
+    expect(result.cityAscii).toBe('Kadikoy')
+    expect(result.adminAscii).toBe('Istanbul')
+    expect(result.fullAddressAscii).toBe('Osmanaga Mahallesi, General Asim Gunduz Caddesi No:16/A, 34714 Kadikoy/Istanbul, Turkiye')
+    expect(result.addressLine2).toMatch(/^Daire \d+$/)
   })
 
   it('normalizes Singapore English addresses without Chinese fallback', () => {
@@ -265,6 +270,8 @@ describe('normalizeGeocodeResult', () => {
 
     expect(result).not.toBeNull()
     expect(result.street).toBe('Orchard Promenade')
+    expect(result.streetWithNumber).toMatch(/^\d+ Orchard Promenade$/)
+    expect(result.addressLine2).toMatch(/^#0\d-\d{2}$/)
     expect(result.fullAddress).toBe('Orchard Promenade, Orchard, Singapore 238882')
   })
 

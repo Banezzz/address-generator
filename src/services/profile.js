@@ -23,9 +23,10 @@ export function buildProfile ({
     excludedNamePartHashes,
     randomFn
   })
-  const phoneDetails = region.buildPhone(subregionId)
+  const phoneDetails = region.buildPhone(subregionId, randomFn)
   const callingCode = phoneDetails.callingCode || (phoneDetails.phone.match(/^\+\d+/)?.[0] || '')
   const phoneNational = phoneDetails.national || phoneDetails.phone.replace(callingCode, '').replace(/\D+/g, '')
+  const { birthDate, birthDateAlt } = buildBirthDate(regionId, randomFn)
 
   return {
     regionId,
@@ -37,6 +38,8 @@ export function buildProfile ({
     fullNameNative: region.buildFullName(person, true),
     fullNameLatin: region.buildFullName(person, false),
     gender: person.gender,
+    birthDate,
+    birthDateAlt,
     phone: phoneDetails.phone,
     phoneNational,
     callingCode,
@@ -44,6 +47,18 @@ export function buildProfile ({
     phoneExplanation: phoneDetails.explanation,
     phoneCopyValue: phoneDetails.phone
   }
+}
+
+function buildBirthDate (regionId, randomFn = defaultRandom) {
+  const year = 2026 - (22 + randomIndex(27, randomFn))
+  const month = String(1 + randomIndex(12, randomFn)).padStart(2, '0')
+  const day = String(1 + randomIndex(28, randomFn)).padStart(2, '0')
+  const birthDate = `${year}-${month}-${day}`
+  const birthDateAlt = (regionId === 'US' || regionId === 'US_TAX_FREE')
+    ? `${month}/${day}/${year}`
+    : `${day}/${month}/${year}`
+
+  return { birthDate, birthDateAlt }
 }
 
 function pickPerson (region, {

@@ -201,12 +201,12 @@ export const region = {
     return `${person.latinGiven} ${person.latinFamily}`.trim()
   },
 
-  buildPhone (subregionId) {
+  buildPhone (subregionId, randomFn) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = pick(prefixes)
+    const prefix = pick(prefixes, randomFn)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const d3a = randomDigits(3)
-    const d3b = randomDigits(3)
+    const d3a = randomDigits(3, randomFn)
+    const d3b = randomDigits(3, randomFn)
     const phone = `+91 ${prefix} ${d3a} ${d3b}`
 
     return {
