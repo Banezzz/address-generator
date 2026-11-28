@@ -1,5 +1,5 @@
-import { getShortLabel, joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { getShortLabel, joinNonEmpty } from '../services/formatters.js'
+import { matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const SG_AREAS = [
   { id: 'CENTRAL', label: 'Central Area / 中央區' },
@@ -15,7 +15,7 @@ export const region = {
   shortLabel: 'Singapore',
   flag: '🇸🇬',
   countryCode: 'sg',
-  languageHeader: 'en-SG,zh-Hans;q=0.8',
+  languageHeader: 'en',
   subregionLabel: 'Area',
   subregionLabelNative: '区域',
   adminLabel: 'Area',
@@ -24,10 +24,10 @@ export const region = {
   postalLabelNative: '邮编',
   subregions: SG_AREAS,
   keywords: {
-    CENTRAL: ['downtown core', 'singapore river', 'orchard', 'museum', 'river valley', 'rochor', 'outram', 'marina centre', 'cbd', 'clarke quay', 'boat quay', 'raffles place', 'central region', 'downtown', '市中心', '市政区'],
-    QUEENSTOWN: ['queenstown', 'commonwealth', 'redhill', 'buona vista', 'one-north', 'holland village', 'dawson'],
-    JURONG_EAST: ['jurong east', 'yuhua', 'teban gardens', 'international business park', 'toh guan'],
-    TAMPINES: ['tampines', 'simei', 'tampines west', 'tampines east']
+    CENTRAL: ['downtown core', 'singapore river', 'orchard', 'museum', 'river valley', 'rochor', 'outram', 'marina centre', 'marina south', 'cbd', 'clarke quay', 'boat quay', 'raffles place', 'central area', 'central region', 'downtown', 'newton', 'novena', 'tanglin', 'kallang', 'bukit merah', 'bugis', 'chinatown', 'tanjong pagar', 'dhoby ghaut', 'bras basah', '市中心', '市政区'],
+    QUEENSTOWN: ['queenstown', 'commonwealth', 'redhill', 'buona vista', 'one-north', 'holland village', 'dawson', 'dover', 'kent ridge', 'alexandra'],
+    JURONG_EAST: ['jurong east', 'jurong', 'yuhua', 'teban gardens', 'international business park', 'toh guan', 'clementi', 'west region'],
+    TAMPINES: ['tampines', 'simei', 'tampines west', 'tampines east', 'pasir ris', 'changi', 'east region']
   },
   seeds: {
     CENTRAL: [
@@ -199,12 +199,12 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(
+    return pickLatinFirst(
       address.city,
       address.town,
       address.village,
@@ -216,12 +216,12 @@ export const region = {
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.suburb, address.city_district, address.neighbourhood, address.quarter)
+    return pickLatinFirst(address.suburb, address.city_district, address.neighbourhood, address.quarter)
   },
 
   resolveAdmin (address, subregionId = '') {
     const option = this.subregions.find(item => item.id === subregionId)
-    return pickFirst(address.city, address.state_district, getShortLabel(option?.label), 'Singapore')
+    return pickLatinFirst(address.city, address.state_district, getShortLabel(option?.label), 'Singapore')
   },
 
   resolvePostalCode (address) {

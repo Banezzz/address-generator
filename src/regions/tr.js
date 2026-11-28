@@ -24,7 +24,7 @@ export const region = {
   shortLabel: 'Türkiye',
   flag: '🇹🇷',
   countryCode: 'tr',
-  languageHeader: 'tr,en;q=0.9',
+  languageHeader: 'en',
   subregionLabel: 'City',
   subregionLabelNative: '城市',
   adminLabel: 'Province',
@@ -222,14 +222,14 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
+  resolveStreet (address, stage, data = {}) {
     const road = getRoad(address)
     const house = getHouseNumber(address)
     if (road && house) {
       return `${road} No:${house}`
     }
 
-    return resolveDefaultStreet(address, stage)
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {

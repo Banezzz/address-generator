@@ -1,5 +1,5 @@
-import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { joinNonEmpty } from '../services/formatters.js'
+import { hasNonLatinScript, matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const TH_AREAS = [
   { id: 'BANGKOK', label: 'Bangkok / กรุงเทพมหานคร' },
@@ -8,6 +8,13 @@ export const TH_AREAS = [
   { id: 'CHONBURI', label: 'Chonburi / ชลบุรี' }
 ]
 
+const TH_ISO_ADMIN_EN = {
+  'TH-10': 'Bangkok',
+  'TH-50': 'Chiang Mai',
+  'TH-83': 'Phuket',
+  'TH-20': 'Chonburi'
+}
+
 export const region = {
   id: 'TH',
   label: 'Thailand',
@@ -15,7 +22,7 @@ export const region = {
   shortLabel: 'Thailand',
   flag: '🇹🇭',
   countryCode: 'th',
-  languageHeader: 'th,en;q=0.8',
+  languageHeader: 'en',
   subregionLabel: 'Area',
   subregionLabelNative: '区域',
   adminLabel: 'Province',
@@ -24,10 +31,10 @@ export const region = {
   postalLabelNative: '邮编',
   subregions: TH_AREAS,
   keywords: {
-    BANGKOK: ['bangkok', 'กรุงเทพ', 'krung thep'],
-    CHIANG_MAI: ['chiang mai', 'เชียงใหม่'],
-    PHUKET: ['phuket', 'ภูเก็ต'],
-    CHONBURI: ['chonburi', 'ชลบุรี', 'pattaya', 'si racha']
+    BANGKOK: ['bangkok', 'th-10', 'กรุงเทพ', 'krung thep', 'pathum wan', 'watthana', 'khlong toei', 'bang rak', 'sathon', 'chatuchak', 'ratchathewi', 'phaya thai', 'din daeng', 'huai khwang'],
+    CHIANG_MAI: ['chiang mai', 'th-50', 'เชียงใหม่', 'mueang chiang mai', 'suthep'],
+    PHUKET: ['phuket', 'th-83', 'ภูเก็ต', 'kathu', 'thalang', 'mueang phuket', 'patong'],
+    CHONBURI: ['chonburi', 'chon buri', 'th-20', 'ชลบุรี', 'pattaya', 'si racha', 'bang lamung', 'mueang chon buri']
   },
   seeds: {
     BANGKOK: [
@@ -199,12 +206,12 @@ export const region = {
     return matchesKeywords(this.keywords[subregionId], address, data)
   },
 
-  resolveStreet (address, stage) {
-    return resolveDefaultStreet(address, stage)
+  resolveStreet (address, stage, data = {}) {
+    return resolveDefaultStreet(address, stage, { data })
   },
 
   resolveLocality (address) {
-    return pickFirst(
+    return pickLatinFirst(
       address.city,
       address.town,
       address.village,
@@ -216,11 +223,17 @@ export const region = {
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.county, address.city_district, address.suburb, address.borough)
+    return pickLatinFirst(address.county, address.city_district, address.suburb, address.borough)
   },
 
   resolveAdmin (address) {
-    return pickFirst(address.state, address.province, address.region, address.city)
+    return pickLatinFirst(
+      address.state,
+      address.province,
+      address.region,
+      address.city,
+      TH_ISO_ADMIN_EN[address['ISO3166-2-lvl4']]
+    )
   },
 
   resolvePostalCode (address) {
@@ -235,6 +248,17 @@ export const region = {
   },
 
   format ({ street, district, admin, postalCode, country }) {
+    const preview = joinNonEmpty([street, district, admin, country], ' ')
+    if (!hasNonLatinScript(preview)) {
+      const regionLine = joinNonEmpty([admin, postalCode !== 'N/A' ? postalCode : ''], ' ')
+      return joinNonEmpty([
+        street,
+        district && district !== admin ? district : '',
+        regionLine,
+        country
+      ])
+    }
+
     return joinNonEmpty([street, district, admin, postalCode !== 'N/A' ? postalCode : '', country], ' ')
   },
 

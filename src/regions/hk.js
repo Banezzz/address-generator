@@ -1,5 +1,5 @@
-import { getShortLabel, joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { amenityName, matchCountryCode, matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { getShortLabel, joinNonEmpty } from '../services/formatters.js'
+import { amenityName, matchCountryCode, matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const HK_ZONES = [
   { id: 'HKI', label: 'Hong Kong Island / 香港島' },
@@ -8,9 +8,9 @@ export const HK_ZONES = [
 ]
 
 const KEYWORDS = {
-  HKI: ['hong kong island', '香港島', '香港岛', 'central', '中環', '中环', 'wan chai', '灣仔', '湾仔', 'causeway bay', '銅鑼灣', '铜锣湾', 'north point', '北角', 'quarry bay', '鰂魚涌', '鲗鱼涌', 'eastern district', '東區', '东区', 'aberdeen', '香港仔', 'southern district', '南區', '南区', 'stanley', '赤柱', '中西區', '中西区'],
-  KLN: ['kowloon', '九龍', '九龙', 'yau tsim mong', '油尖旺', 'tsim sha tsui', '尖沙咀', 'mong kok', '旺角', 'sham shui po', '深水埗', 'kowloon city', '九龍城', 'hung hom', '紅磡', '红磡', 'kwun tong', '觀塘', '观塘', 'wong tai sin', '黃大仙', '黄大仙', 'kowloon bay', '九龍灣', '九龙湾'],
-  NT: ['new territories', '新界', 'sha tin', '沙田', 'tsuen wan', '荃灣', '荃湾', 'tuen mun', '屯門', '屯门', 'yuen long', '元朗', 'tai po', '大埔', 'sai kung', '西貢', '西贡', 'fanling', '粉嶺', '粉岭', 'sheung shui', '上水', 'tung chung', '東涌', '东涌', 'lantau', '大嶼山', '大屿山', 'islands district', '離島', '离岛']
+  HKI: ['hong kong island', '香港島', '香港岛', 'central', 'central and western', 'sheung wan', 'sai ying pun', 'kennedy town', 'admiralty', '中環', '中环', 'wan chai', 'wan chai district', '灣仔', '湾仔', 'causeway bay', 'tin hau', 'fortress hill', 'happy valley', '銅鑼灣', '铜锣湾', 'north point', '北角', 'quarry bay', 'tai koo', 'sai wan ho', 'shau kei wan', 'chai wan', '鰂魚涌', '鲗鱼涌', 'eastern district', '東區', '东区', 'aberdeen', 'ap lei chau', '香港仔', 'southern district', '南區', '南区', 'stanley', '赤柱', '中西區', '中西区'],
+  KLN: ['kowloon', '九龍', '九龙', 'yau tsim mong', '油尖旺', 'tsim sha tsui', 'jordan', 'yau ma tei', '尖沙咀', 'mong kok', 'prince edward', '旺角', 'sham shui po', 'cheung sha wan', 'lai chi kok', '深水埗', 'kowloon city', 'kowloon tong', 'ho man tin', 'to kwa wan', '九龍城', 'hung hom', '紅磡', '红磡', 'kwun tong', 'kwun tong district', 'ngau tau kok', 'lam tin', '觀塘', '观塘', 'wong tai sin', 'san po kong', 'diamond hill', '黃大仙', '黄大仙', 'kowloon bay', '九龍灣', '九龙湾'],
+  NT: ['new territories', '新界', 'sha tin', 'sha tin district', 'tai wai', 'fo tan', 'ma on shan', '沙田', 'tsuen wan', 'tsuen wan district', 'kwai chung', 'kwai fong', 'tsing yi', '荃灣', '荃湾', 'tuen mun', 'tuen mun district', '屯門', '屯门', 'yuen long', 'yuen long district', 'tin shui wai', '元朗', 'tai po', 'tai po district', '大埔', 'sai kung', 'sai kung district', 'tseung kwan o', '西貢', '西贡', 'fanling', 'north district', '粉嶺', '粉岭', 'sheung shui', '上水', 'tung chung', '東涌', '东涌', 'lantau', '大嶼山', '大屿山', 'islands district', '離島', '离岛']
 }
 
 export const region = {
@@ -20,7 +20,7 @@ export const region = {
   shortLabel: 'Hong Kong',
   flag: '🇭🇰',
   countryCode: 'hk',
-  languageHeader: 'zh-HK,en;q=0.9',
+  languageHeader: 'en',
   subregionLabel: 'Zone',
   subregionLabelNative: '区域',
   adminLabel: 'Zone',
@@ -211,16 +211,16 @@ export const region = {
   },
 
   resolveStreet (address, stage, data = {}) {
-    return resolveDefaultStreet(address, stage, { allowAmenityInStrict: true }) ||
-      pickFirst(data.name, data.namedetails?.name)
+    return resolveDefaultStreet(address, stage, { allowAmenityInStrict: true, data }) ||
+      pickLatinFirst(data.namedetails?.['name:en'], data.name, data.namedetails?.name)
   },
 
   resolveLocality (address) {
-    return pickFirst(address.suburb, address.city_district, address.neighbourhood, address.town, address.city)
+    return pickLatinFirst(address.suburb, address.city_district, address.neighbourhood, address.town, address.city)
   },
 
   resolveDistrict (address) {
-    return pickFirst(address.city_district, address.suburb, address.borough, address.neighbourhood, address.state_district)
+    return pickLatinFirst(address.city_district, address.suburb, address.borough, address.neighbourhood, address.state_district)
   },
 
   resolveAdmin (address, subregionId = '') {
@@ -239,7 +239,11 @@ export const region = {
   },
 
   format ({ street, locality, district, admin, country, subregionLabel }) {
-    return joinNonEmpty([street, district || locality, admin || subregionLabel, country])
+    const area = admin || subregionLabel
+    const filteredArea = area && String(area).toLowerCase() !== String(country || '').toLowerCase() ? area : ''
+    const areaOrLocality = (district || locality || '')
+    const filteredLocal = areaOrLocality && String(areaOrLocality).toLowerCase() !== String(country || '').toLowerCase() ? areaOrLocality : ''
+    return joinNonEmpty([street, filteredLocal, filteredArea !== filteredLocal ? filteredArea : '', country])
   },
 
   getSeedCoordinates (subregionId, scope = 'subregion') {

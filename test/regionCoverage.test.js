@@ -93,4 +93,11 @@ describe('region coverage', () => {
     })
     expect(hkStrictLocation.lat !== hkSeed0.lat || hkStrictLocation.lng !== hkSeed0.lng).toBe(true)
   })
+
+  it('requests English Nominatim labels across every region', () => {
+    for (const config of REGION_CONFIGS) {
+      expect(config.languageHeader, `${config.id} languageHeader`).toMatch(/^en(?:-|$|,)/i)
+      expect(config.languageHeader, `${config.id} excludes non-Latin Accept-Language`).not.toMatch(/\b(zh|ja|ko|th|vi|hi|tr)\b/i)
+    }
+  })
 })

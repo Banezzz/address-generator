@@ -1,4 +1,38 @@
-import { formatStreet, pickFirst, randomIndex, stripDiacritics } from '../services/formatters.js'
+import { formatStreet, getHouseNumber, pickFirst, randomIndex, stripDiacritics } from '../services/formatters.js'
+
+const NON_LATIN_SCRIPT_PATTERN = /[\u0590-\u0DFF\u0E00-\u0E7F\u1100-\u11FF\u3040-\u30FF\u3130-\u318F\u3400-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF]/u
+
+export function hasNonLatinScript (value) {
+  return NON_LATIN_SCRIPT_PATTERN.test(String(value ?? ''))
+}
+
+export function pickLatinFirst (...values) {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim() && !hasNonLatinScript(value)) {
+      return value.trim()
+    }
+  }
+
+  return pickFirst(...values)
+}
+
+export function resolveEnglishNamedetail (data = {}) {
+  const details = data?.namedetails || {}
+  const candidates = [
+    details['name:en'],
+    details.int_name,
+    details['official_name:en'],
+    details['alt_name:en']
+  ]
+
+  for (const candidate of candidates) {
+    if (typeof candidate === 'string' && candidate.trim() && !hasNonLatinScript(candidate)) {
+      return candidate.trim()
+    }
+  }
+
+  return ''
+}
 
 export function normalizeText (value) {
   return stripDiacritics(String(value ?? ''))
@@ -49,7 +83,7 @@ export function matchesKeywords (keywords, address, data) {
 }
 
 export function amenityName (address) {
-  return pickFirst(
+  return pickLatinFirst(
     address.building,
     address.amenity,
     address.shop,
@@ -62,22 +96,32 @@ export function amenityName (address) {
 
 export function resolveDefaultStreet (address, stage, {
   allowAmenityInStrict = false,
-  allowAmenityInRelaxed = true
+  allowAmenityInRelaxed = true,
+  data = {}
 } = {}) {
   const strictStreet = formatStreet(address)
+  if (strictStreet && !hasNonLatinScript(strictStreet)) {
+    return strictStreet
+  }
+
+  const englishDetail = resolveEnglishNamedetail(data)
+  if (strictStreet && hasNonLatinScript(strictStreet) && englishDetail) {
+    const house = getHouseNumber(address)
+    if (house && !hasNonLatinScript(house) && !englishDetail.includes(house)) {
+      return `${house} ${englishDetail}`
+    }
+    return englishDetail
+  }
+
   if (strictStreet) {
     return strictStreet
   }
 
-  if (allowAmenityInStrict) {
-    return amenityName(address)
+  if (allowAmenityInStrict || (stage === 'relaxed' && allowAmenityInRelaxed)) {
+    return pickLatinFirst(amenityName(address), englishDetail)
   }
 
-  if (stage !== 'relaxed' || !allowAmenityInRelaxed) {
-    return ''
-  }
-
-  return amenityName(address)
+  return ''
 }
 
 export function matchCountryCode (address, countryCode, extraCodes = []) {
