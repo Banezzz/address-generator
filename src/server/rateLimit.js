@@ -1,7 +1,7 @@
 const WINDOW_MS = 60_000
 const DEFAULT_LIMIT = 24
 const DEFAULT_KV_THRESHOLD = 12
-const ISOLATE_ID = createIsolateId()
+let isolateId = ''
 const memoryHits = new Map()
 
 export async function consumeGenerateRateLimit (env, ip, {
@@ -74,7 +74,7 @@ async function syncKvStamps (env, key, localStamps, now) {
   try {
     const raw = await env.ADDRESS_CACHE.get(key, 'json')
     const byIsolate = normalizeKvBuckets(raw)
-    byIsolate[ISOLATE_ID] = localStamps
+    byIsolate[getIsolateId()] = localStamps
 
     let total = 0
     const nextBuckets = {}
@@ -106,6 +106,14 @@ function normalizeKvBuckets (raw) {
   }
 
   return {}
+}
+
+function getIsolateId () {
+  if (!isolateId) {
+    isolateId = createIsolateId()
+  }
+
+  return isolateId
 }
 
 function createIsolateId () {
