@@ -4,8 +4,10 @@ import { extractStreetSignature, hashSeenValue } from '../seenHash.js'
 const CACHE_VERSION = 3
 const CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 const CACHE_TTL_MS = CACHE_TTL_SECONDS * 1000
-const MAX_HITS = 72
-const WARM_POOL_TARGET = 48
+export const SHARD_COUNT = 16
+export const MAX_HITS = 72
+export const WARM_POOL_TARGET = 48
+export const MIN_STANDALONE_SHARD_HITS = 12
 const ROTATION_INTERVAL_MS = 20 * 60 * 1000
 const memoryCache = new Map()
 
@@ -13,8 +15,31 @@ export function normalizeAddressKey (value) {
   return String(value ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 }
 
-export async function readCachedHits (env, regionId, subregionId) {
-  const key = cacheKey(regionId, subregionId)
+export function normalizeShardId (shardId, shardCount = SHARD_COUNT) {
+  if (!Number.isInteger(shardId) || shardCount <= 1 || shardId < 0) {
+    return 0
+  }
+
+  return shardId % shardCount
+}
+
+export function resolveAddressShard (clientId = '', shardCount = SHARD_COUNT) {
+  const text = String(clientId ?? '').trim().toLowerCase()
+  if (!text || shardCount <= 1) {
+    return 0
+  }
+
+  const hashed = hashSeenValue(text, 0x51a7d)
+  const numeric = Number.parseInt(hashed, 36)
+  if (!Number.isFinite(numeric)) {
+    return 0
+  }
+
+  return Math.abs(numeric) % shardCount
+}
+
+export async function readCachedHits (env, regionId, subregionId, shardId = 0) {
+  const key = cacheKey(regionId, subregionId, shardId)
   const fromKv = await readKvJson(env, key)
   const raw = Array.isArray(fromKv) ? fromKv : (memoryCache.get(key) || [])
   const valid = raw.filter(hit => isValidCachedHit(hit, regionId, subregionId))
@@ -22,9 +47,9 @@ export async function readCachedHits (env, regionId, subregionId) {
   return valid
 }
 
-export async function writeCachedHit (env, regionId, subregionId, address) {
-  const key = cacheKey(regionId, subregionId)
-  const hits = await readCachedHits(env, regionId, subregionId)
+export async function writeCachedHit (env, regionId, subregionId, address, shardId = 0) {
+  const key = cacheKey(regionId, subregionId, shardId)
+  const hits = await readCachedHits(env, regionId, subregionId, shardId)
   const entry = {
     version: CACHE_VERSION,
     lat: address.lat,
@@ -153,12 +178,47 @@ export function isValidCachedHit (hit, regionId, subregionId) {
   return true
 }
 
+export function mergeUniqueHits (...hitLists) {
+  const merged = []
+  const seenAddresses = new Set()
+  const seenCoords = new Set()
+
+  for (const list of hitLists) {
+    if (!Array.isArray(list)) {
+      continue
+    }
+
+    for (const hit of list) {
+      const addrKey = normalizeAddressKey(hit?.address?.fullAddress)
+      const coordKey = Number.isFinite(hit?.lat) && Number.isFinite(hit?.lng)
+        ? `${hit.lat},${hit.lng}`
+        : ''
+
+      if ((addrKey && seenAddresses.has(addrKey)) || (coordKey && seenCoords.has(coordKey))) {
+        continue
+      }
+
+      if (addrKey) {
+        seenAddresses.add(addrKey)
+      }
+      if (coordKey) {
+        seenCoords.add(coordKey)
+      }
+      merged.push(hit)
+    }
+  }
+
+  return merged
+}
+
 export function resetAddressCacheForTests () {
   memoryCache.clear()
 }
 
-function cacheKey (regionId, subregionId) {
-  return `hits:v${CACHE_VERSION}:${regionId}:${subregionId || 'any'}`
+function cacheKey (regionId, subregionId, shardId = 0) {
+  const shard = normalizeShardId(shardId)
+  const base = `hits:v${CACHE_VERSION}:${regionId}:${subregionId || 'any'}`
+  return shard === 0 ? base : `${base}:s${shard}`
 }
 
 async function readKvJson (env, key) {

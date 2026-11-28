@@ -275,8 +275,10 @@ describe('client dynamic presets', () => {
     const localStorage = createMemoryStorage()
     const sessionStorage = createMemoryStorage()
 
+    const requestedCids = []
     const fetchMock = async url => {
       const parsed = new URL(url, 'https://example.com')
+      requestedCids.push(parsed.searchParams.get('cid') || '')
       const regionId = parsed.searchParams.get('region') || 'US'
       const defaultsByRegion = { SG: 'CENTRAL', US_TAX_FREE: 'DE', JP: 'TOKYO', US: 'CA' }
       const subregionId = parsed.searchParams.get('subregion') || defaultsByRegion[regionId] || ''
@@ -413,5 +415,10 @@ describe('client dynamic presets', () => {
     expect(localStorage.getItem('addygen-preset-usage-v1')).toBeNull()
     expect(getEl('resetPresetsBtn').hidden).toBe(true)
     expect(parseTabs()[0].textContent).toBe('美国')
+
+    const persistedClientId = localStorage.getItem('addygen-client-id-v1')
+    expect(persistedClientId).toMatch(/^[0-9a-z]{6,16}$/)
+    expect(requestedCids.length).toBeGreaterThanOrEqual(5)
+    expect(new Set(requestedCids)).toEqual(new Set([persistedClientId]))
   })
 })

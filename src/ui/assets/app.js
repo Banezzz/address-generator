@@ -4,6 +4,7 @@ const SAVED_ADDRESSES_KEY = 'saved-addresses-v2';
 const LIVE_INBOX_KEY = 'live-temp-inbox-v2';
 const SEEN_HISTORY_KEY = 'seen-history-v2';
 const PRESET_USAGE_KEY = 'addygen-preset-usage-v1';
+const CLIENT_ID_KEY = 'addygen-client-id-v1';
 const THEME_KEY = 'addygen-theme';
 const MAX_SEEN_PER_BUCKET = 36;
 const MAX_SEEN_NAMES = 24;
@@ -125,6 +126,38 @@ function recordInitialHistory() {
   if (payload.profile && payload.regionId) {
     recordSeenName(payload.regionId, payload.profile.fullNameLatin || payload.profile.fullNameNative || '');
   }
+}
+
+function getOrCreateClientId() {
+  try {
+    var existing = localStorage.getItem(CLIENT_ID_KEY);
+    if (existing && /^[0-9a-z]{6,16}$/.test(existing)) {
+      return existing;
+    }
+  } catch (error) {}
+
+  var token = '';
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+      var buf = new Uint32Array(2);
+      crypto.getRandomValues(buf);
+      var a = (buf[0] % 60466176).toString(36).padStart(5, '0');
+      var b = (buf[1] % 60466176).toString(36).padStart(5, '0');
+      token = (a + b).slice(0, 10);
+    }
+  } catch (error) {}
+
+  if (!token || !/^[0-9a-z]{6,16}$/.test(token)) {
+    var rA = Math.floor(Math.random() * 60466176).toString(36).padStart(5, '0');
+    var rB = Math.floor(Math.random() * 60466176).toString(36).padStart(5, '0');
+    token = (rA + rB).slice(0, 10);
+  }
+
+  try {
+    localStorage.setItem(CLIENT_ID_KEY, token);
+  } catch (error) {}
+
+  return token;
 }
 
 function getSeenStore() {
@@ -935,6 +968,10 @@ async function generateCurrent(forceRefresh) {
     }
     if (forceRefresh) {
       query.set('refresh', '1');
+    }
+    var clientId = getOrCreateClientId();
+    if (clientId) {
+      query.set('cid', clientId);
     }
 
     var seen = getSeenAddresses(selection.regionId || 'US', selection.subregionId).slice(0, 16);
