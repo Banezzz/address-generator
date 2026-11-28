@@ -77,7 +77,7 @@ function applyTheme(theme) {
 
   var btn = document.getElementById('themeToggleBtn');
   if (btn) {
-    btn.textContent = next === 'light' ? '深色模式 / Dark' : '浅色模式 / Light';
+    btn.textContent = next === 'light' ? '深色' : '浅色';
   }
 
   try {
@@ -400,7 +400,7 @@ function setGeneratingState(busy) {
   }
   if (generateBtn) {
     generateBtn.disabled = Boolean(busy);
-    generateBtn.textContent = busy ? '生成中...' : '换一条 / Next';
+    generateBtn.innerHTML = busy ? '生成中…' : '换一条 <kbd>R</kbd>';
   }
   if (refreshBtn) {
     refreshBtn.disabled = Boolean(busy);
@@ -539,14 +539,14 @@ function renderSubregionOptions(regionId, preferredSubregion) {
   var options = getSubregionOptionsForRegion(regionId);
 
   if (subregionLabel && regionConfig) {
-    subregionLabel.textContent = regionConfig.subregionLabelNative + ' / ' + regionConfig.subregionLabel;
+    subregionLabel.textContent = regionConfig.subregionLabelNative || regionConfig.subregionLabel;
   }
 
   if (!subregionSelect) {
     return preferredSubregion || '';
   }
 
-  var anyMarkup = '<option value="">🎲 随机子区域 / Any</option>';
+  var anyMarkup = '<option value="">全部随机</option>';
   subregionSelect.innerHTML = anyMarkup + options.map(function (option) {
     return '<option value="' + escapeForHtml(option.id) + '">' + escapeForHtml(option.label) + '</option>';
   }).join('');
@@ -593,7 +593,7 @@ function ensureSubregionSync(preferredSubregion) {
 
 function updatePresetActiveState() {
   var selection = getCurrentSelection();
-  var buttons = document.querySelectorAll('.preset-pill[data-action="select-preset"]');
+  var buttons = document.querySelectorAll('.preset-tab[data-action="select-preset"]');
   buttons.forEach(function (btn) {
     var presetRegion = btn.getAttribute('data-region') || '';
     var presetSubregion = btn.getAttribute('data-subregion') || '';
@@ -665,21 +665,25 @@ async function generateCurrent(forceRefresh) {
 function generateErrorMessage(error) {
   var code = error && error.code ? error.code : '';
   if (code === 'timeout') {
-    return '地理编码超时 / Geocoding timed out';
+    return '地理编码超时，请稍后再试';
   }
   if (code === 'rate_limit') {
-    return '请求太频繁 / Rate limited, try again shortly';
+    return '请求过于频繁，请一分钟后再试';
   }
   if (code === 'sparse') {
-    return '这个区域结果太少 / Not enough complete OSM results';
+    return '当前子区域结果太少，请切换子区域或重试';
   }
   if (code === 'unknown_region') {
-    return '未知地区 / Unknown region';
+    return '未知地区参数';
   }
   if (code === 'nominatim') {
-    return '上游地理编码失败 / Nominatim is unavailable';
+    return '上游地理编码服务暂不可用';
   }
-  return '生成失败 / ' + ((error && error.message) || 'Generate failed');
+  return '生成失败：' + ((error && error.message) || '请重试');
+}
+
+function formatRegionCodeClient(regionId) {
+  return regionId === 'US_TAX_FREE' ? 'US-TF' : regionId;
 }
 
 function applyGeneratedResult(data, requestedSubregion) {
@@ -715,26 +719,23 @@ function applyGeneratedResult(data, requestedSubregion) {
   applySelection(data.regionId, keepSubregion);
   updatePresetActiveState();
 
-  var regionConfig = regionConfigMap[data.regionId] || {};
-  var flagPrefix = (data.regionFlag || regionConfig.flag || '') ? ((data.regionFlag || regionConfig.flag) + ' ') : '';
-
   var heading = document.getElementById('resultHeading');
   if (heading) {
-    heading.textContent = flagPrefix + (data.regionNativeLabel || '') + ' / ' + (data.regionLabel || '');
+    var baseTitle = data.regionNativeLabel || data.regionLabel || '';
+    heading.textContent = baseTitle + (data.subregionId ? (' · ' + data.subregionId) : '');
   }
 
   var sourceBadge = document.getElementById('sourceBadge');
   if (sourceBadge) {
-    sourceBadge.textContent = data.fromCache ? '极速池 · Cached' : 'OSM 实时 · Live';
+    sourceBadge.textContent = data.fromCache ? '缓存池' : '实时定位';
   }
 
   var phoneHint = document.getElementById('phoneHint');
   if (phoneHint && data.profile) {
-    var areaPrefix = data.profile.phonePrefix ? ('区号/号段 ' + data.profile.phonePrefix) : '';
     var regionText = data.regionNativeLabel || data.regionLabel || '';
-    phoneHint.textContent = areaPrefix
-      ? ('已按 ' + regionText + (data.subregionId ? (' (' + data.subregionId + ')') : '') + ' 匹配本地号码格式（' + areaPrefix + '），可单独复制纯数字本地号。')
-      : (data.profile.phoneExplanation || '');
+    phoneHint.textContent = data.profile.phonePrefix
+      ? ('号段 ' + data.profile.phonePrefix)
+      : (data.subregionId ? (regionText + ' · ' + data.subregionId) : (data.profile.phoneExplanation || regionText));
   }
 
   renderIdentityGrid();
@@ -754,7 +755,7 @@ function applyGeneratedResult(data, requestedSubregion) {
   if (mapFrame && data.address && data.address.mapEmbedUrl) {
     if (mapLoading) {
       mapLoading.hidden = false;
-      mapLoading.textContent = '地图加载中 / Loading map...';
+      mapLoading.textContent = '加载地图…';
     }
     mapFrame.src = data.address.mapEmbedUrl;
   }
@@ -777,39 +778,39 @@ function buildIdentityRows(profile, emailEntry, activeInbox) {
   var hasDistinctNative = Boolean(profile.fullNameNative && profile.fullNameNative !== profile.fullNameLatin);
   var nameRows = hasDistinctNative
     ? [
-        { label: '本地姓名 / Native', value: profile.fullNameNative, secondary: null, span: 'compact' },
-        { label: '英文姓名 / Romanized', value: profile.fullNameLatin, secondary: null, span: 'compact' }
+        { label: '本地名', value: profile.fullNameNative, secondary: null },
+        { label: '罗马字名', value: profile.fullNameLatin, secondary: null }
       ]
     : [
-        { label: '全名 / Full Name', value: profile.fullNameLatin || profile.fullNameNative, secondary: null, span: 'compact' }
+        { label: '全名', value: profile.fullNameLatin || profile.fullNameNative, secondary: null }
       ];
 
   var nationalDigits = profile.phoneNational || '';
   var hasLiveInbox = Boolean(activeInbox && activeInbox.address);
   var emailRow = {
-    label: '邮箱 / Email',
+    label: '邮箱',
     value: hasLiveInbox ? activeInbox.address : ((emailEntry && emailEntry.address) || ''),
     secondary: hasLiveInbox
-      ? ('已绑定实时收件箱 · ' + (activeInbox.provider || 'Live'))
-      : '示例格式邮箱 · Form-valid placeholder',
+      ? ('实时收件箱 · ' + (activeInbox.provider || 'Live'))
+      : '格式占位 · 非真实收信',
     actionName: hasLiveInbox ? '' : 'create-inbox',
-    actionLabel: hasLiveInbox ? '' : '创建真实收件箱',
-    span: hasDistinctNative ? 'full' : 'compact'
+    actionLabel: hasLiveInbox ? '' : '启用临时收件箱',
+    mono: true
   };
 
   return [
-    { label: '姓 / Family', value: profile.familyNameNative, secondary: profile.familyNameLatin, span: 'compact' },
-    { label: '名 / Given', value: profile.givenNameNative, secondary: profile.givenNameLatin, span: 'compact' }
+    { label: '姓', value: profile.familyNameNative, secondary: profile.familyNameLatin },
+    { label: '名', value: profile.givenNameNative, secondary: profile.givenNameLatin }
   ].concat(nameRows, [
-    { label: '性别 / Gender', value: profile.gender, secondary: null, span: 'compact' },
+    { label: '性别', value: profile.gender, secondary: null },
     {
-      label: '电话 / Phone',
+      label: '电话',
       value: profile.phone,
-      secondary: profile.phonePrefix ? ('Prefix ' + profile.phonePrefix) : '',
+      secondary: profile.phonePrefix ? ('号段 ' + profile.phonePrefix) : '',
       chipValue: nationalDigits && nationalDigits !== profile.phone ? nationalDigits : '',
       chipLabel: nationalDigits ? ('纯数字 ' + nationalDigits) : '',
-      chipCopyLabel: '纯数字电话 / National phone',
-      span: 'compact'
+      chipCopyLabel: '纯数字电话',
+      mono: true
     },
     emailRow
   ]);
@@ -821,24 +822,23 @@ function buildAddressRows(data) {
   var districtHint = address.district && address.district !== 'N/A' && address.district !== address.city
     ? address.district
     : null;
-  var flag = data.regionFlag || regionConfig.flag || '';
-  var shortLabel = data.regionShortLabel || regionConfig.shortLabel || data.regionLabel || regionConfig.label || '';
-  var regionDisplay = (flag ? (flag + ' ') : '') + (data.regionNativeLabel || regionConfig.nativeLabel || '') + ' / ' + shortLabel;
+  var regionDisplay = (data.regionNativeLabel || regionConfig.nativeLabel || data.regionLabel || regionConfig.label || '') +
+    ' · ' + formatRegionCodeClient(data.regionId);
 
   return [
-    { label: '街道 / Street', value: address.street, secondary: null, span: 'wide' },
-    { label: '城市 / City', value: address.city, secondary: districtHint, span: 'compact' },
-    { label: (regionConfig.adminLabelNative || 'Admin') + ' / ' + (regionConfig.adminLabel || 'Admin'), value: address.admin, secondary: null, span: 'compact' },
-    { label: (regionConfig.postalLabelNative || 'Postal') + ' / ' + (regionConfig.postalLabel || 'Postal'), value: address.postalCode, secondary: null, span: 'compact' },
-    { label: '国家 / Region', value: regionDisplay, secondary: null, span: 'compact' },
-    { label: '完整地址 / Full', value: address.fullAddress, secondary: null, span: 'full' },
-    { label: '经纬度 / Coordinates', value: address.coordinates, secondary: address.sourceLabel, span: 'full' }
+    { label: '街道', value: address.street, secondary: null },
+    { label: '城市', value: address.city, secondary: districtHint },
+    { label: regionConfig.adminLabelNative || regionConfig.adminLabel || '州/省', value: address.admin, secondary: null },
+    { label: regionConfig.postalLabelNative || regionConfig.postalLabel || '邮编', value: address.postalCode, secondary: null, mono: true },
+    { label: '地区', value: regionDisplay, secondary: null },
+    { label: '完整地址', value: address.fullAddress, secondary: null },
+    { label: '经纬度', value: address.coordinates, secondary: address.sourceLabel, mono: true }
   ];
 }
 
 function renderClientInfoRow(row) {
   var secondary = row.secondary && row.secondary !== row.value
-    ? '<div class="info-secondary">' + escapeForHtml(row.secondary) + '</div>'
+    ? '<span class="kv-sub">' + escapeForHtml(row.secondary) + '</span>'
     : '';
   var chip = row.chipValue
     ? '<button type="button" class="inline-chip" data-copy-value="' + escapeForHtml(row.chipValue) + '" data-copy-label="' + escapeForHtml(row.chipCopyLabel || row.label || '') + '">' + escapeForHtml(row.chipLabel || row.chipValue) + '</button>'
@@ -846,15 +846,14 @@ function renderClientInfoRow(row) {
   var actionChip = row.actionName
     ? '<button type="button" class="inline-chip accent" data-action="' + escapeForHtml(row.actionName) + '">' + escapeForHtml(row.actionLabel || '') + '</button>'
     : '';
-  var footer = (secondary || chip || actionChip)
-    ? '<div class="info-extra">' + secondary + chip + actionChip + '</div>'
-    : '';
-  var spanClass = row.span ? ' ' + escapeForHtml(row.span) : '';
+  var label = row.label || '';
+  var valueClass = row.mono ? 'kv-val mono' : 'kv-val';
 
-  return '<article class="info-row copy-card' + spanClass + '" role="button" tabindex="0" aria-label="Copy ' + escapeForHtml(row.label || '') + '" data-copy-value="' + escapeForHtml(row.value || '') + '" data-copy-label="' + escapeForHtml(row.label || '') + '">' +
-    '<div class="info-meta"><span class="info-label">' + escapeForHtml(row.label || '') + '</span></div>' +
-    '<div class="info-value"><span>' + escapeForHtml(row.value || '') + '</span>' + footer + '</div>' +
-  '</article>';
+  return '<div class="kv-row copy-card" role="button" tabindex="0" aria-label="复制 ' + escapeForHtml(label) + '" data-copy-value="' + escapeForHtml(row.value || '') + '" data-copy-label="' + escapeForHtml(label) + '">' +
+    '<div class="kv-key">' + escapeForHtml(label) + '</div>' +
+    '<div class="kv-main"><span class="' + valueClass + '">' + escapeForHtml(row.value || '') + '</span>' + secondary + '</div>' +
+    '<div class="kv-tail">' + chip + actionChip + '<span class="kv-copy-hint" aria-hidden="true">复制</span></div>' +
+  '</div>';
 }
 
 function syncSelectionUrl(regionId, subregionId) {
@@ -885,7 +884,7 @@ async function copyToClipboard(text, label) {
 
     showCopyToast(label);
   } catch (error) {
-    showMessage('复制失败 / Copy failed', 'error');
+    showMessage('复制失败，请手动复制', 'error');
   }
 }
 
@@ -912,11 +911,11 @@ function copyIdentityPack() {
     lines.push(address.fullAddress);
   }
 
-  copyToClipboard(lines.filter(Boolean).join('\n'), '身份信息 / identity');
+  copyToClipboard(lines.filter(Boolean).join('\n'), '整套身份');
 }
 
 function copyAddressOnly() {
-  copyToClipboard((payload.address && payload.address.fullAddress) || '', '地址 / address');
+  copyToClipboard((payload.address && payload.address.fullAddress) || '', '完整地址');
 }
 
 function fallbackCopy(text) {
@@ -937,7 +936,7 @@ function showCopyToast(label) {
     return;
   }
 
-  toast.textContent = label ? ('已复制 / Copied · ' + label) : '已复制 / Copied';
+  toast.textContent = label ? ('已复制 · ' + label) : '已复制';
   toast.classList.add('visible');
   if (state.copyToastTimerId) {
     clearTimeout(state.copyToastTimerId);
@@ -971,7 +970,7 @@ async function withInboxBusy(task) {
 
 async function createLiveInbox() {
   return withInboxBusy(async function () {
-    showMessage('正在创建真实邮箱 / Creating inbox');
+    showMessage('正在创建临时收件箱…');
     var data = await fetchJson('/api/inbox/create', {
       method: 'POST',
       headers: {
@@ -994,9 +993,9 @@ async function createLiveInbox() {
     });
     renderIdentityGrid();
     renderInbox();
-    showMessage('邮箱已创建 / Inbox ready (' + (data.provider || 'Live') + ')');
+    showMessage('收件箱已就绪（' + (data.provider || 'Live') + '）');
   }).catch(function (error) {
-    showMessage('创建邮箱失败 / ' + error.message, 'error');
+    showMessage('创建收件箱失败：' + error.message, 'error');
   });
 }
 
@@ -1005,7 +1004,7 @@ function clearLiveInbox() {
   syncInboxPolling();
   renderIdentityGrid();
   renderInbox();
-  showMessage('已清除当前标签页的邮箱会话 / Inbox session cleared', 'warning');
+  showMessage('已清除当前标签页的收件箱会话', 'warning');
 }
 
 async function refreshInboxMessages(options) {
@@ -1052,7 +1051,7 @@ async function refreshInboxMessages(options) {
     });
 
     if (hasNewMail) {
-      showMessage('收到新邮件 / New email received');
+      showMessage('收到新邮件');
       if (!inbox.selectedMessage && nextMessages[0] && nextMessages[0].id) {
         state.inboxBusy = false;
         await openInboxMessage(nextMessages[0].id);
@@ -1061,7 +1060,7 @@ async function refreshInboxMessages(options) {
     }
   } catch (error) {
     if (!silent) {
-      showMessage('收件箱刷新失败 / ' + error.message, 'error');
+      showMessage('收件箱刷新失败：' + error.message, 'error');
     }
   } finally {
     state.inboxBusy = false;
@@ -1097,7 +1096,7 @@ async function openInboxMessage(messageId) {
       selectedMessage: data.message || null
     });
   }).catch(function (error) {
-    showMessage('读取邮件失败 / ' + error.message, 'error');
+    showMessage('读取邮件失败：' + error.message, 'error');
   });
 }
 
@@ -1161,53 +1160,51 @@ function renderInbox() {
   if (!inbox || !inbox.address) {
     inboxMeta.innerHTML =
       '<div class="inbox-empty">' +
-        '<strong>还没有实时收件箱 / No live inbox yet</strong>' +
-        '<span>左侧 @example.com 仅用于通过表单格式校验；点击下方按钮即可创建可收验证码的真实临时邮箱（每 12 秒自动查信）。</span>' +
-        '<span class="inbox-alias">Placeholder: ' + escapeForHtml(emailEntry.address) + '</span>' +
+        '当前为格式占位邮箱。开启后可实时接收验证码，每 12 秒自动查信。' +
+        '<span class="inbox-alias">' + escapeForHtml(emailEntry.address) + '</span>' +
       '</div>';
     inboxActions.innerHTML =
-      '<button class="primary-btn full-width" type="button" data-action="create-inbox"' + disabledAttr(state.inboxBusy) + '>' +
-        (state.inboxBusy ? '创建中 / Creating...' : '创建真实临时邮箱 / Create live inbox') +
+      '<button class="btn-primary full-width" type="button" data-action="create-inbox"' + disabledAttr(state.inboxBusy) + '>' +
+        (state.inboxBusy ? '创建中…' : '创建真实临时邮箱') +
       '</button>';
     inboxList.innerHTML = '';
     inboxList.hidden = true;
     inboxDetail.innerHTML = '';
     inboxDetail.hidden = true;
     if (inboxAttribution) {
-      inboxAttribution.innerHTML = 'Inbox provider: <a href="https://mail.tm" target="_blank" rel="noreferrer">mail.tm</a> · fallback Guerrilla Mail';
+      inboxAttribution.innerHTML = '服务商：<a href="https://mail.tm" target="_blank" rel="noreferrer">mail.tm</a>（受限自动切换 Guerrilla Mail）';
     }
     return;
   }
 
   if (inboxAttribution) {
-    inboxAttribution.innerHTML = 'Active provider: <a href="' + escapeForHtml(inbox.providerUrl || 'https://mail.tm') + '" target="_blank" rel="noreferrer">' + escapeForHtml(inbox.provider || 'mail.tm') + '</a> · auto-checking every 12s';
+    inboxAttribution.innerHTML = '当前服务：<a href="' + escapeForHtml(inbox.providerUrl || 'https://mail.tm') + '" target="_blank" rel="noreferrer">' + escapeForHtml(inbox.provider || 'mail.tm') + '</a> · 每 12 秒查信';
   }
 
-  var refreshedText = inbox.refreshedAt ? new Date(inbox.refreshedAt).toLocaleTimeString() : 'Not refreshed yet';
+  var refreshedText = inbox.refreshedAt ? new Date(inbox.refreshedAt).toLocaleTimeString() : '尚未刷新';
   var passwordMarkup = inbox.password
-    ? '<div class="cred-row"><span>Password</span><button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(inbox.password) + '" data-copy-label="邮箱密码 / Password">复制</button></div><strong>' + escapeForHtml(inbox.password) + '</strong>'
+    ? '<div class="cred-line"><span class="cred-label">密码</span><span class="cred-value">' + escapeForHtml(inbox.password) + '</span><button class="btn-link" type="button" data-copy-value="' + escapeForHtml(inbox.password) + '" data-copy-label="收件箱密码">复制</button></div>'
     : '';
 
   inboxMeta.innerHTML =
-    '<div class="inbox-credentials">' +
-      '<div class="cred-row"><span>Address · ' + escapeForHtml(inbox.provider || 'Live') + '</span><button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(inbox.address) + '" data-copy-label="收件箱地址 / Inbox">复制</button></div>' +
-      '<strong>' + escapeForHtml(inbox.address) + '</strong>' +
+    '<div class="inbox-cred">' +
+      '<div class="cred-line"><span class="cred-label">地址</span><span class="cred-value">' + escapeForHtml(inbox.address) + '</span><button class="btn-link" type="button" data-copy-value="' + escapeForHtml(inbox.address) + '" data-copy-label="收件箱地址">复制</button></div>' +
       passwordMarkup +
-      '<div class="inbox-footnote">Updated ' + escapeForHtml(refreshedText) + ' · session-only</div>' +
-    '</div>';
+    '</div>' +
+    '<div class="inbox-footnote">' + escapeForHtml(inbox.provider || 'Live') + ' · 更新于 ' + escapeForHtml(refreshedText) + '</div>';
 
   inboxActions.innerHTML =
-    '<button class="ghost-btn small" type="button" data-action="refresh-inbox"' + disabledAttr(state.inboxBusy) + '>' + (state.inboxBusy ? '刷新中...' : '刷新邮件') + '</button>' +
-    '<button class="ghost-btn small" type="button" data-action="clear-inbox"' + disabledAttr(state.inboxBusy) + '>清除会话</button>';
+    '<button class="btn-ghost small" type="button" data-action="refresh-inbox"' + disabledAttr(state.inboxBusy) + '>' + (state.inboxBusy ? '刷新中…' : '刷新邮件') + '</button>' +
+    '<button class="btn-subtle" type="button" data-action="clear-inbox"' + disabledAttr(state.inboxBusy) + '>清除会话</button>';
 
   inboxList.hidden = false;
   if (!inbox.messages || inbox.messages.length === 0) {
-    inboxList.innerHTML = '<div class="inbox-empty">暂无邮件。将上方地址填入注册表单后，系统会自动检查新邮件。</div>';
+    inboxList.innerHTML = '<div class="inbox-empty">暂无邮件。将上方地址填入注册表单后会自动拉取。</div>';
   } else {
     inboxList.innerHTML = inbox.messages.map(function (message) {
       var otp = extractOtpCode((message.subject || '') + ' ' + (message.intro || ''));
       var otpChip = otp
-        ? '<span class="otp-pill" role="button" tabindex="0" data-copy-value="' + escapeForHtml(otp) + '" data-copy-label="验证码 / OTP">OTP · ' + escapeForHtml(otp) + '</span>'
+        ? '<span class="otp-pill" role="button" tabindex="0" data-copy-value="' + escapeForHtml(otp) + '" data-copy-label="验证码">' + escapeForHtml(otp) + '</span>'
         : '';
       return '<div class="mail-item" role="button" tabindex="0" data-action="open-message" data-message-id="' + escapeForHtml(message.id) + '"' + disabledAttr(state.inboxBusy) + '>' +
         '<div class="mail-item-head"><span class="mail-subject">' + escapeForHtml(message.subject) + '</span>' + otpChip + '</div>' +
@@ -1226,14 +1223,14 @@ function renderInbox() {
   inboxDetail.hidden = false;
   var detailOtp = extractOtpCode((inbox.selectedMessage.subject || '') + '\n' + (inbox.selectedMessage.body || inbox.selectedMessage.intro || ''));
   var detailOtpBtn = detailOtp
-    ? '<button class="primary-btn small otp-copy-btn" type="button" data-copy-value="' + escapeForHtml(detailOtp) + '" data-copy-label="验证码 / OTP">复制验证码 · ' + escapeForHtml(detailOtp) + '</button>'
+    ? '<button class="btn-primary small" type="button" data-copy-value="' + escapeForHtml(detailOtp) + '" data-copy-label="验证码">复制验证码 · ' + escapeForHtml(detailOtp) + '</button>'
     : '';
 
   inboxDetail.innerHTML =
-    '<div class="mail-detail-card">' +
-      '<div class="mail-detail-head"><div class="mail-detail-meta"><strong>' + escapeForHtml(inbox.selectedMessage.subject) + '</strong></div>' + detailOtpBtn + '</div>' +
-      '<div class="mail-detail-submeta">From: ' + escapeForHtml(inbox.selectedMessage.from) + '</div>' +
-      '<div class="mail-detail-submeta">To: ' + escapeForHtml(inbox.selectedMessage.to || inbox.address) + '</div>' +
+    '<div class="mail-detail">' +
+      '<div class="mail-detail-head"><strong>' + escapeForHtml(inbox.selectedMessage.subject) + '</strong>' + detailOtpBtn + '</div>' +
+      '<div class="mail-detail-submeta">发件人：' + escapeForHtml(inbox.selectedMessage.from) + '</div>' +
+      '<div class="mail-detail-submeta">收件人：' + escapeForHtml(inbox.selectedMessage.to || inbox.address) + '</div>' +
       '<pre class="mail-body">' + escapeForHtml(inbox.selectedMessage.body || inbox.selectedMessage.intro || '') + '</pre>' +
     '</div>';
 }
@@ -1288,7 +1285,7 @@ function saveAddress() {
   });
 
   if (exists) {
-    showMessage('已存在相同地址 / Duplicate address', 'warning');
+    showMessage('已保存过相同地址', 'warning');
     return;
   }
 
@@ -1313,7 +1310,7 @@ function saveAddress() {
   setSavedAddresses(addresses);
   renderSavedAddresses();
   closeSaveDialog();
-  showMessage('保存成功 / Saved');
+  showMessage('已保存到本地记录');
 }
 
 function deleteAddress(index) {
@@ -1335,39 +1332,43 @@ function renderSavedAddresses() {
   }
 
   if (!rows.length) {
-    list.innerHTML = '<div class="inbox-empty">还没有保存的地址。生成一条后点右上角保存。</div>';
+    list.innerHTML = '<div class="saved-empty">暂无已存记录。点击右上角「保存」归档当前身份。</div>';
     return;
   }
 
   list.innerHTML = rows.map(function (row, index) {
     var chips = [
-      row.name ? '<button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(row.name) + '" data-copy-label="姓名 / Name">姓名</button>' : '',
-      row.phone ? '<button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(row.phone) + '" data-copy-label="电话 / Phone">电话</button>' : '',
-      row.email ? '<button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(row.email) + '" data-copy-label="邮箱 / Email">邮箱</button>' : '',
-      row.postalCode && row.postalCode !== 'N/A' ? '<button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(row.postalCode) + '" data-copy-label="邮编 / ZIP">邮编</button>' : '',
-      '<button class="tiny-copy" type="button" data-copy-value="' + escapeForHtml(row.fullAddress) + '" data-copy-label="地址 / address">复制地址</button>'
+      row.name ? '<button class="tiny-link" type="button" data-copy-value="' + escapeForHtml(row.name) + '" data-copy-label="姓名">复制姓名</button>' : '',
+      row.phone ? '<button class="tiny-link" type="button" data-copy-value="' + escapeForHtml(row.phone) + '" data-copy-label="电话">复制电话</button>' : '',
+      row.email ? '<button class="tiny-link" type="button" data-copy-value="' + escapeForHtml(row.email) + '" data-copy-label="邮箱">复制邮箱</button>' : '',
+      row.postalCode && row.postalCode !== 'N/A' ? '<button class="tiny-link" type="button" data-copy-value="' + escapeForHtml(row.postalCode) + '" data-copy-label="邮编">复制邮编</button>' : '',
+      '<button class="tiny-link" type="button" data-copy-value="' + escapeForHtml(row.fullAddress) + '" data-copy-label="地址">复制地址</button>'
     ].filter(Boolean).join('');
 
-    return '<article class="saved-item">' +
-      '<div class="saved-item-top">' +
+    var noteHtml = row.note && row.note !== '无备注'
+      ? '<p class="saved-note">' + escapeForHtml(row.note) + '</p>'
+      : '';
+
+    return '<div class="saved-row">' +
+      '<div class="saved-row-head">' +
         '<strong>' + escapeForHtml(row.name) + '</strong>' +
-        '<span>' + escapeForHtml(row.region) + '</span>' +
+        '<span class="saved-region">' + escapeForHtml(row.region) + '</span>' +
       '</div>' +
-      '<p class="saved-item-note">' + escapeForHtml(row.note) + '</p>' +
-      '<p class="saved-item-address">' + escapeForHtml(row.fullAddress) + '</p>' +
-      '<p class="saved-item-phone">' + escapeForHtml(row.phone) + (row.email ? (' · ' + escapeForHtml(row.email)) : '') + '</p>' +
-      '<div class="saved-item-actions">' +
+      noteHtml +
+      '<p class="saved-address">' + escapeForHtml(row.fullAddress) + '</p>' +
+      '<p class="saved-meta">' + escapeForHtml(row.phone) + (row.email ? (' · ' + escapeForHtml(row.email)) : '') + '</p>' +
+      '<div class="saved-actions">' +
         chips +
-        '<button class="danger-btn" type="button" data-action="delete-saved" data-index="' + String(index) + '">删除</button>' +
+        '<button class="tiny-link danger" type="button" data-action="delete-saved" data-index="' + String(index) + '">删除</button>' +
       '</div>' +
-    '</article>';
+    '</div>';
   }).join('');
 }
 
 function exportToCSV() {
   var rows = getSavedAddresses();
   if (!rows.length) {
-    showMessage('没有可导出的地址 / Nothing to export', 'warning');
+    showMessage('没有可导出的记录', 'warning');
     return;
   }
 
@@ -1398,7 +1399,7 @@ function exportToCSV() {
 function exportToJSON() {
   var rows = getSavedAddresses();
   if (!rows.length) {
-    showMessage('没有可导出的地址 / Nothing to export', 'warning');
+    showMessage('没有可导出的记录', 'warning');
     return;
   }
 
@@ -1427,13 +1428,13 @@ function handleMapError() {
   var loadingNode = document.getElementById('mapLoading');
   if (loadingNode) {
     loadingNode.hidden = false;
-    loadingNode.textContent = '地图加载失败 / Map failed to load';
+    loadingNode.textContent = '地图加载失败';
   }
 }
 
 async function shareResult() {
   var shareData = {
-    title: 'Multi-Region Address Generator',
+    title: 'AddyGen · 测试身份与地址',
     text: payload.address.fullAddress,
     url: window.location.href
   };
@@ -1445,8 +1446,7 @@ async function shareResult() {
     } catch (error) {}
   }
 
-  await copyToClipboard(window.location.href);
-  showMessage('链接已复制 / Link copied');
+  await copyToClipboard(window.location.href, '页面链接');
 }
 
 async function fetchJson(url, init) {

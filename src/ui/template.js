@@ -1,18 +1,24 @@
 import { getRegionOptions, getSubregionOptions } from '../config/regions.js'
 import { escapeHtml } from '../services/formatters.js'
 import { getAssetManifest } from './assets/manifest.js'
-import { renderInboxPanel, renderInfoRow, renderNotesPanel, renderSavedPanel } from './renderers.js'
+import { renderFooter, renderInboxPanel, renderKvRow, renderSavedPanel } from './renderers.js'
 
 const QUICK_PRESETS = [
-  { id: 'US_TAX_FREE', subregion: 'DE', label: '🇺🇸 免税州 DE' },
-  { id: 'US_TAX_FREE', subregion: 'OR', label: '🇺🇸 免税州 OR' },
-  { id: 'TR', subregion: '', label: '🇹🇷 土耳其' },
-  { id: 'IN', subregion: '', label: '🇮🇳 印度' },
-  { id: 'HK', subregion: '', label: '🇭🇰 香港' },
-  { id: 'JP', subregion: '', label: '🇯🇵 日本' },
-  { id: 'KR', subregion: '', label: '🇰🇷 韩国' },
-  { id: 'SG', subregion: '', label: '🇸🇬 新加坡' }
+  { id: 'US_TAX_FREE', subregion: 'DE', label: '免税州 DE' },
+  { id: 'US_TAX_FREE', subregion: 'OR', label: '免税州 OR' },
+  { id: 'TR', subregion: '', label: '土耳其' },
+  { id: 'IN', subregion: '', label: '印度' },
+  { id: 'HK', subregion: '', label: '香港' },
+  { id: 'JP', subregion: '', label: '日本' },
+  { id: 'KR', subregion: '', label: '韩国' },
+  { id: 'SG', subregion: '', label: '新加坡' }
 ]
+
+const FAVICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='5' fill='%23f4f4f6' stroke='none'/%3E%3Cpath d='M12 20s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z'/%3E%3Ccircle cx='12' cy='10' r='2'/%3E%3C/svg%3E"
+
+export function formatRegionCode (regionId) {
+  return regionId === 'US_TAX_FREE' ? 'US-TF' : regionId
+}
 
 export function renderApp ({ regionConfig, regionId, subregionId, address, profile, emailEntry, fromCache = false }) {
   const regionOptions = getRegionOptions()
@@ -44,115 +50,117 @@ export function renderApp ({ regionConfig, regionId, subregionId, address, profi
   const identityRows = buildServerIdentityRows(profile, emailEntry)
   const addressRows = buildServerAddressRows({ regionConfig, address })
   const assets = getAssetManifest()
+  const headingSuffix = subregionId ? ` · ${subregionId}` : ''
 
   return `<!DOCTYPE html>
   <html lang="zh-CN">
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Multi-Region Address Generator</title>
-      <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' style='stop-color:%230a84ff'/%3E%3Cstop offset='100%25' style='stop-color:%23409cff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23g)' d='M16 2C10.5 2 6 6.5 6 12c0 7.5 10 18 10 18s10-10.5 10-18c0-5.5-4.5-10-10-10zm0 13.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z'/%3E%3C/svg%3E" />
+      <title>AddyGen · 多地区测试身份生成器</title>
+      <link rel="icon" type="image/svg+xml" href="${FAVICON_SVG}" />
       <link rel="stylesheet" href="${assets.css.path}" />
       <script type="module" src="${assets.js.path}"></script>
     </head>
     <body>
       <script id="appPayload" type="application/json">${serializePayload(payload)}</script>
-      <a class="skip-link" href="#generatorForm">跳到生成器 / Skip to generator</a>
+      <a class="skip-link" href="#generatorForm">跳至生成器</a>
 
       <div class="top-progress" id="topProgress" aria-hidden="true"></div>
-      <div class="ambient ambient-left"></div>
-      <div class="ambient ambient-right"></div>
+
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="brand">
+            <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s7-5.8 7-11a7 7 0 1 0-14 0c0 5.2 7 11 7 11z" />
+              <circle cx="12" cy="10" r="2.2" />
+            </svg>
+            <strong class="brand-name">AddyGen</strong>
+            <span class="brand-desc">多地区测试身份与地址</span>
+          </div>
+          <div class="topbar-actions">
+            <button class="btn-subtle" type="button" data-action="open-save-dialog">保存</button>
+            <button class="btn-subtle" type="button" data-action="share">分享</button>
+            <button class="btn-subtle" type="button" id="themeToggleBtn" data-action="toggle-theme" aria-label="切换浅色或深色主题">浅色</button>
+          </div>
+        </div>
+      </header>
+
       <main class="app-shell">
-        <section class="hero-card">
-          <div class="hero-copy">
-            <span class="eyebrow">Address Generator · 11 Regions</span>
-            <h1>真实多地区测试身份</h1>
-            <p>生成可上地图的真实地址，搭配地区匹配的姓名、本地手机号与临时收件箱，快速完成注册与账单测试。</p>
+        <section class="control-bar" aria-label="地区选择与生成控制">
+          <div class="preset-tabs" role="group" aria-label="常用地区">
+            ${QUICK_PRESETS.map(preset => {
+              const active = preset.id === regionId && (!preset.subregion || preset.subregion === subregionId)
+              return `<button type="button" class="preset-tab${active ? ' active' : ''}" data-action="select-preset" data-region="${escapeHtml(preset.id)}" data-subregion="${escapeHtml(preset.subregion)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(preset.label)}</button>`
+            }).join('')}
           </div>
-          <div class="hero-actions">
-            <button class="ghost-btn icon-btn" type="button" id="themeToggleBtn" data-action="toggle-theme" aria-label="切换浅色或深色主题">浅色模式 / Light</button>
-            <button class="ghost-btn" type="button" data-action="share">分享 / Share</button>
-            <button class="primary-btn" type="button" data-action="open-save-dialog">保存 / Save</button>
-          </div>
+
+          <form id="generatorForm" class="toolbar" method="GET" action="/">
+            <div class="toolbar-fields">
+              <div class="field-inline">
+                <label for="region">地区</label>
+                <select id="region" name="region" autocomplete="off">
+                  ${regionOptions.map(option => {
+                    const text = `${formatRegionCode(option.id)} · ${option.nativeLabel}`
+                    return `<option value="${option.id}" ${option.id === regionId ? 'selected' : ''}>${escapeHtml(text)}</option>`
+                  }).join('')}
+                </select>
+              </div>
+              <div class="field-inline">
+                <label id="subregionLabel" for="subregion">${escapeHtml(regionConfig.subregionLabelNative || regionConfig.subregionLabel)}</label>
+                <select id="subregion" name="subregion" autocomplete="off">
+                  <option value="">全部随机</option>
+                  ${subregionOptions.map(option => `<option value="${option.id}" ${option.id === subregionId ? 'selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="toolbar-actions">
+              <button type="submit" id="refreshBtn" class="btn-ghost" name="refresh" value="1">重抓点位</button>
+              <button type="submit" id="generateBtn" class="btn-primary">换一条 <kbd>R</kbd></button>
+            </div>
+          </form>
         </section>
 
-        <section class="layout-grid">
-          <div class="result-panel">
-            <div class="controls-card">
-              <div class="preset-strip" role="group" aria-label="快捷地区 / Quick presets">
-                ${QUICK_PRESETS.map(preset => {
-                  const active = preset.id === regionId && (!preset.subregion || preset.subregion === subregionId)
-                  return `<button type="button" class="preset-pill${active ? ' active' : ''}" data-action="select-preset" data-region="${escapeHtml(preset.id)}" data-subregion="${escapeHtml(preset.subregion)}" aria-pressed="${active ? 'true' : 'false'}">${escapeHtml(preset.label)}</button>`
-                }).join('')}
+        <section class="workspace">
+          <article class="sheet" id="resultsCard">
+            <div class="sheet-header">
+              <div class="sheet-title">
+                <h1 id="resultHeading">${escapeHtml(regionConfig.nativeLabel)}${escapeHtml(headingSuffix)}</h1>
+                <span class="meta-pill" id="sourceBadge">${fromCache ? '缓存池' : '实时定位'}</span>
               </div>
-
-              <form id="generatorForm" class="toolbar" method="GET" action="/">
-                <div class="toolbar-group">
-                  <label for="region">地区 / Region</label>
-                  <select id="region" name="region" autocomplete="off">
-                    ${regionOptions.map(option => {
-                      const text = `${option.flag ? `${option.flag} ` : ''}${option.nativeLabel} · ${option.shortLabel || option.label}`
-                      return `<option value="${option.id}" ${option.id === regionId ? 'selected' : ''}>${escapeHtml(text)}</option>`
-                    }).join('')}
-                  </select>
-                </div>
-                <div class="toolbar-group">
-                  <label id="subregionLabel" for="subregion">${escapeHtml(regionConfig.subregionLabelNative)} / ${escapeHtml(regionConfig.subregionLabel)}</label>
-                  <select id="subregion" name="subregion" autocomplete="off">
-                    <option value="">🎲 随机子区域 / Any</option>
-                    ${subregionOptions.map(option => `<option value="${option.id}" ${option.id === subregionId ? 'selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}
-                  </select>
-                </div>
-                <div class="toolbar-actions">
-                  <button type="submit" id="generateBtn" class="primary-btn">换一条 / Next</button>
-                  <button type="submit" id="refreshBtn" class="ghost-btn" name="refresh" value="1">实时刷新 / Fresh OSM</button>
-                </div>
-              </form>
+              <div class="sheet-actions">
+                <button type="button" class="btn-subtle" data-action="copy-identity">复制整套身份</button>
+                <button type="button" class="btn-subtle" data-action="copy-address">复制完整地址</button>
+              </div>
             </div>
 
-            <div class="results-card" id="resultsCard">
-              <div class="card-heading">
-                <div>
-                  <span class="section-kicker">生成结果 / Result</span>
-                  <h2 id="resultHeading">${escapeHtml(regionConfig.flag ? `${regionConfig.flag} ` : '')}${escapeHtml(regionConfig.nativeLabel)} / ${escapeHtml(regionConfig.label)}</h2>
-                </div>
-                <div class="card-heading-actions">
-                  <button type="button" class="ghost-btn small" data-action="copy-identity">复制身份 / Copy ID</button>
-                  <button type="button" class="ghost-btn small" data-action="copy-address">复制地址 / Copy address</button>
-                  <span class="status-pill" id="sourceBadge">${fromCache ? '极速池 · Cached' : 'OSM 实时 · Live'}</span>
-                </div>
+            <section class="sheet-section" aria-labelledby="identityHeading">
+              <div class="section-bar">
+                <h2 id="identityHeading">身份</h2>
+                <span class="section-hint" id="phoneHint">${escapeHtml(formatPhoneHint(regionConfig, subregionId, profile))}</span>
               </div>
-
-              <section class="result-section" aria-labelledby="identityHeading">
-                <div class="result-section-head">
-                  <h3 id="identityHeading">身份 / Identity</h3>
-                  <p class="result-section-hint" id="phoneHint">${escapeHtml(formatPhoneHint(regionConfig, subregionId, profile))}</p>
-                </div>
-                <div class="info-grid" id="identityGrid">
-                  ${identityRows.map(renderInfoRow).join('')}
-                </div>
-              </section>
-
-              <section class="result-section" aria-labelledby="addressHeading">
-                <div class="result-section-head">
-                  <h3 id="addressHeading">地址 / Address</h3>
-                </div>
-                <div class="info-grid" id="addressGrid">
-                  ${addressRows.map(renderInfoRow).join('')}
-                </div>
-              </section>
-            </div>
-
-            <div class="map-card">
-              <div class="card-heading compact">
-                <div>
-                  <span class="section-kicker">地理位置 / Map</span>
-                  <h3>Location preview</h3>
-                </div>
-                <a class="link-btn small" id="mapExternalLink" href="${escapeHtml(address.mapExternalUrl)}" target="_blank" rel="noreferrer">打开地图 / Open Map</a>
+              <div class="kv-table" id="identityGrid">
+                ${identityRows.map(renderKvRow).join('')}
               </div>
-              <div class="map-container">
-                <div id="mapLoading" class="map-loading">地图加载中 / Loading map...</div>
+            </section>
+
+            <section class="sheet-section" aria-labelledby="addressHeading">
+              <div class="section-bar">
+                <h2 id="addressHeading">地址</h2>
+                <span class="section-hint">点击任意字段复制</span>
+              </div>
+              <div class="kv-table" id="addressGrid">
+                ${addressRows.map(renderKvRow).join('')}
+              </div>
+            </section>
+
+            <section class="map-strip" aria-label="地理位置预览">
+              <div class="map-bar">
+                <span>地图点位</span>
+                <a class="btn-link" id="mapExternalLink" href="${escapeHtml(address.mapExternalUrl)}" target="_blank" rel="noreferrer">在地图中打开 ↗</a>
+              </div>
+              <div class="map-frame-wrap">
+                <div id="mapLoading" class="map-loading">加载地图…</div>
                 <iframe
                   class="map-frame"
                   id="mapFrame"
@@ -162,27 +170,29 @@ export function renderApp ({ regionConfig, regionId, subregionId, address, profi
                   referrerpolicy="no-referrer-when-downgrade"
                 ></iframe>
               </div>
-            </div>
-          </div>
+            </section>
+          </article>
 
-          <aside class="side-panel">
+          <aside class="sidebar">
             ${renderInboxPanel()}
             ${renderSavedPanel()}
-            ${renderNotesPanel()}
           </aside>
         </section>
+
+        ${renderFooter()}
       </main>
 
-      <div class="copy-toast" id="copyToast" role="status" aria-live="polite">已复制 / Copied</div>
+      <div class="copy-toast" id="copyToast" role="status" aria-live="polite">已复制</div>
       <div class="message-host" id="messageHost" aria-live="polite" aria-atomic="false"></div>
+
       <div class="modal" id="saveDialog" hidden aria-hidden="true">
-        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="saveDialogTitle">
-          <h3 id="saveDialogTitle">保存地址 / Save address</h3>
-          <label class="sr-only" for="noteInput">Address note</label>
-          <input id="noteInput" type="text" placeholder="添加备注 / Optional note (e.g. Amazon DE)" autocomplete="off" />
+        <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="saveDialogTitle">
+          <h3 id="saveDialogTitle">保存当前记录</h3>
+          <label class="sr-only" for="noteInput">备注</label>
+          <input id="noteInput" type="text" placeholder="备注（可选，例如 Amazon DE）" autocomplete="off" />
           <div class="modal-actions">
-            <button class="ghost-btn" type="button" data-action="close-save-dialog">取消 / Cancel</button>
-            <button class="primary-btn" type="button" data-action="confirm-save">确认 / Save</button>
+            <button class="btn-ghost" type="button" data-action="close-save-dialog">取消</button>
+            <button class="btn-primary" type="button" data-action="confirm-save">保存</button>
           </div>
         </div>
       </div>
@@ -194,36 +204,36 @@ function buildServerIdentityRows (profile, emailEntry) {
   const hasDistinctNative = Boolean(profile.fullNameNative && profile.fullNameNative !== profile.fullNameLatin)
   const nameRows = hasDistinctNative
     ? [
-        { label: '本地姓名 / Native', value: profile.fullNameNative, secondary: null, span: 'compact' },
-        { label: '英文姓名 / Romanized', value: profile.fullNameLatin, secondary: null, span: 'compact' }
+        { label: '本地名', value: profile.fullNameNative, secondary: null },
+        { label: '罗马字名', value: profile.fullNameLatin, secondary: null }
       ]
     : [
-        { label: '全名 / Full Name', value: profile.fullNameLatin || profile.fullNameNative, secondary: null, span: 'compact' }
+        { label: '全名', value: profile.fullNameLatin || profile.fullNameNative, secondary: null }
       ]
 
   const nationalDigits = profile.phoneNational || ''
 
   return [
-    { label: '姓 / Family', value: profile.familyNameNative, secondary: profile.familyNameLatin, span: 'compact' },
-    { label: '名 / Given', value: profile.givenNameNative, secondary: profile.givenNameLatin, span: 'compact' },
+    { label: '姓', value: profile.familyNameNative, secondary: profile.familyNameLatin },
+    { label: '名', value: profile.givenNameNative, secondary: profile.givenNameLatin },
     ...nameRows,
-    { label: '性别 / Gender', value: profile.gender, secondary: null, span: 'compact' },
+    { label: '性别', value: profile.gender, secondary: null },
     {
-      label: '电话 / Phone',
+      label: '电话',
       value: profile.phone,
-      secondary: profile.phonePrefix ? `Prefix ${profile.phonePrefix}` : null,
+      secondary: profile.phonePrefix ? `号段 ${profile.phonePrefix}` : null,
       chipValue: nationalDigits && nationalDigits !== profile.phone ? nationalDigits : '',
       chipLabel: nationalDigits ? `纯数字 ${nationalDigits}` : '',
-      chipCopyLabel: '纯数字电话 / National phone',
-      span: 'compact'
+      chipCopyLabel: '纯数字电话',
+      mono: true
     },
     {
-      label: '邮箱 / Email',
+      label: '邮箱',
       value: emailEntry?.address || '',
-      secondary: '示例格式邮箱 · Form-valid placeholder',
+      secondary: '格式占位 · 非真实收信',
       actionName: 'create-inbox',
-      actionLabel: '创建真实收件箱',
-      span: hasDistinctNative ? 'full' : 'compact'
+      actionLabel: '启用临时收件箱',
+      mono: true
     }
   ]
 }
@@ -232,25 +242,25 @@ function buildServerAddressRows ({ regionConfig, address }) {
   const districtHint = address.district && address.district !== 'N/A' && address.district !== address.city
     ? address.district
     : null
-  const regionDisplay = `${regionConfig.flag ? `${regionConfig.flag} ` : ''}${regionConfig.nativeLabel} / ${regionConfig.shortLabel || regionConfig.label}`
+  const regionDisplay = `${regionConfig.nativeLabel} · ${formatRegionCode(regionConfig.id)}`
 
   return [
-    { label: '街道 / Street', value: address.street, secondary: null, span: 'wide' },
-    { label: '城市 / City', value: address.city, secondary: districtHint, span: 'compact' },
-    { label: `${regionConfig.adminLabelNative} / ${regionConfig.adminLabel}`, value: address.admin, secondary: null, span: 'compact' },
-    { label: `${regionConfig.postalLabelNative} / ${regionConfig.postalLabel}`, value: address.postalCode, secondary: null, span: 'compact' },
-    { label: '国家 / Region', value: regionDisplay, secondary: null, span: 'compact' },
-    { label: '完整地址 / Full', value: address.fullAddress, secondary: null, span: 'full' },
-    { label: '经纬度 / Coordinates', value: address.coordinates, secondary: address.sourceLabel, span: 'full' }
+    { label: '街道', value: address.street, secondary: null },
+    { label: '城市', value: address.city, secondary: districtHint },
+    { label: regionConfig.adminLabelNative || regionConfig.adminLabel, value: address.admin, secondary: null },
+    { label: regionConfig.postalLabelNative || regionConfig.postalLabel, value: address.postalCode, secondary: null, mono: true },
+    { label: '地区', value: regionDisplay, secondary: null },
+    { label: '完整地址', value: address.fullAddress, secondary: null },
+    { label: '经纬度', value: address.coordinates, secondary: address.sourceLabel, mono: true }
   ]
 }
 
 function formatPhoneHint (regionConfig, subregionId, profile) {
-  const areaPrefix = profile?.phonePrefix ? `区号/号段 ${profile.phonePrefix}` : ''
+  if (profile?.phonePrefix) {
+    return `号段 ${profile.phonePrefix}`
+  }
   const regionText = regionConfig?.nativeLabel || regionConfig?.label || ''
-  return areaPrefix
-    ? `已按 ${regionText}${subregionId ? ` (${subregionId})` : ''} 匹配本地号码格式（${areaPrefix}），可单独复制纯数字本地号。`
-    : (profile?.phoneExplanation || '')
+  return subregionId ? `${regionText} · ${subregionId}` : (profile?.phoneExplanation || regionText)
 }
 
 const ERROR_COPY = {
@@ -290,19 +300,17 @@ export function renderErrorPage ({ regionId = 'US', subregionId = '', code = 'un
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Address Generator Error</title>
+      <title>AddyGen · 生成出错</title>
+      <link rel="icon" type="image/svg+xml" href="${FAVICON_SVG}" />
       <link rel="stylesheet" href="${assets.css.path}" />
     </head>
     <body>
-      <div class="ambient ambient-left"></div>
-      <div class="ambient ambient-right"></div>
       <main class="error-shell">
-        <article class="error-card">
-          <span class="eyebrow">Generator Error</span>
+        <article class="error-sheet">
           <h1>${escapeHtml(copy.title)}</h1>
           <p>${escapeHtml(copy.body)}</p>
-          <div class="hero-actions">
-            <a class="primary-btn" href="${escapeHtml(backHref)}">返回生成器 / Try again</a>
+          <div class="error-actions">
+            <a class="btn-primary" href="${escapeHtml(backHref)}">返回生成器 · Try again</a>
           </div>
         </article>
       </main>
