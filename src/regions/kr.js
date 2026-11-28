@@ -38,7 +38,10 @@ export const region = {
       { lat: 37.5219, lng: 126.9245 },
       { lat: 37.5572, lng: 126.9254 },
       { lat: 37.5133, lng: 127.1028 },
-      { lat: 37.534, lng: 126.9946 }
+      { lat: 37.534, lng: 126.9946 },
+      { lat: 37.5172, lng: 127.0473 },
+      { lat: 37.5608, lng: 127.0345 },
+      { lat: 37.4841, lng: 126.9296 }
     ],
     BUSAN: [
       { lat: 35.1587, lng: 129.1604 },
@@ -46,7 +49,11 @@ export const region = {
       { lat: 35.1028, lng: 129.0324 },
       { lat: 35.1796, lng: 129.0756 },
       { lat: 35.1681, lng: 129.0578 },
-      { lat: 35.1631, lng: 129.1635 }
+      { lat: 35.1631, lng: 129.1635 },
+      { lat: 35.2055, lng: 129.0793 },
+      { lat: 35.1379, lng: 129.0556 },
+      { lat: 35.1695, lng: 129.1319 },
+      { lat: 35.1151, lng: 129.0412 }
     ],
     INCHEON: [
       { lat: 37.3891, lng: 126.6435 },
@@ -54,7 +61,11 @@ export const region = {
       { lat: 37.4647, lng: 126.6942 },
       { lat: 37.489, lng: 126.7245 },
       { lat: 37.4483, lng: 126.701 },
-      { lat: 37.4738, lng: 126.621 }
+      { lat: 37.4738, lng: 126.621 },
+      { lat: 37.4094, lng: 126.6789 },
+      { lat: 37.5076, lng: 126.7218 },
+      { lat: 37.4922, lng: 126.6746 },
+      { lat: 37.3949, lng: 126.6528 }
     ],
     DAEGU: [
       { lat: 35.8714, lng: 128.6014 },
@@ -62,7 +73,11 @@ export const region = {
       { lat: 35.885, lng: 128.585 },
       { lat: 35.8294, lng: 128.5329 },
       { lat: 35.8756, lng: 128.595 },
-      { lat: 35.8668, lng: 128.5936 }
+      { lat: 35.8668, lng: 128.5936 },
+      { lat: 35.8473, lng: 128.6184 },
+      { lat: 35.8529, lng: 128.5648 },
+      { lat: 35.8644, lng: 128.6251 },
+      { lat: 35.8396, lng: 128.5861 }
     ]
   },
   givenNames: [
@@ -76,6 +91,20 @@ export const region = {
     { native: '주원', latin: 'Joo-Won', gender: 'Male' },
     { native: '건우', latin: 'Geon-Woo', gender: 'Male' },
     { native: '현우', latin: 'Hyun-Woo', gender: 'Male' },
+    { native: '우진', latin: 'Woo-Jin', gender: 'Male' },
+    { native: '선우', latin: 'Seon-Woo', gender: 'Male' },
+    { native: '연우', latin: 'Yeon-Woo', gender: 'Male' },
+    { native: '유준', latin: 'Yoo-Jun', gender: 'Male' },
+    { native: '정우', latin: 'Jung-Woo', gender: 'Male' },
+    { native: '승현', latin: 'Seung-Hyun', gender: 'Male' },
+    { native: '지호', latin: 'Ji-Ho', gender: 'Male' },
+    { native: '준우', latin: 'Jun-Woo', gender: 'Male' },
+    { native: '민재', latin: 'Min-Jae', gender: 'Male' },
+    { native: '태윤', latin: 'Tae-Yoon', gender: 'Male' },
+    { native: '재윤', latin: 'Jae-Yoon', gender: 'Male' },
+    { native: '시현', latin: 'Si-Hyun', gender: 'Male' },
+    { native: '은우', latin: 'Eun-Woo', gender: 'Male' },
+    { native: '동현', latin: 'Dong-Hyun', gender: 'Male' },
     { native: '서연', latin: 'Seo-Yeon', gender: 'Female' },
     { native: '서윤', latin: 'Seo-Yoon', gender: 'Female' },
     { native: '지우', latin: 'Ji-Woo', gender: 'Female' },
@@ -85,7 +114,21 @@ export const region = {
     { native: '수아', latin: 'Su-A', gender: 'Female' },
     { native: '채원', latin: 'Chae-Won', gender: 'Female' },
     { native: '지아', latin: 'Ji-A', gender: 'Female' },
-    { native: '유진', latin: 'Yu-Jin', gender: 'Female' }
+    { native: '유진', latin: 'Yu-Jin', gender: 'Female' },
+    { native: '서현', latin: 'Seo-Hyun', gender: 'Female' },
+    { native: '예은', latin: 'Ye-Eun', gender: 'Female' },
+    { native: '수빈', latin: 'Su-Bin', gender: 'Female' },
+    { native: '지민', latin: 'Ji-Min', gender: 'Female' },
+    { native: '다은', latin: 'Da-Eun', gender: 'Female' },
+    { native: '예린', latin: 'Ye-Rin', gender: 'Female' },
+    { native: '하은', latin: 'Ha-Eun', gender: 'Female' },
+    { native: '소윤', latin: 'So-Yoon', gender: 'Female' },
+    { native: '나연', latin: 'Na-Yeon', gender: 'Female' },
+    { native: '윤서', latin: 'Yoon-Seo', gender: 'Female' },
+    { native: '시아', latin: 'Si-A', gender: 'Female' },
+    { native: '가은', latin: 'Ga-Eun', gender: 'Female' },
+    { native: '채은', latin: 'Chae-Eun', gender: 'Female' },
+    { native: '아린', latin: 'A-Rin', gender: 'Female' }
   ],
   familyNames: [
     { native: '김', latin: 'Kim' },
@@ -107,7 +150,35 @@ export const region = {
     { native: '안', latin: 'Ahn' },
     { native: '송', latin: 'Song' },
     { native: '홍', latin: 'Hong' },
-    { native: '유', latin: 'Yoo' }
+    { native: '유', latin: 'Yoo' },
+    { native: '전', latin: 'Jeon' },
+    { native: '고', latin: 'Ko' },
+    { native: '문', latin: 'Moon' },
+    { native: '양', latin: 'Yang' },
+    { native: '손', latin: 'Son' },
+    { native: '배', latin: 'Bae' },
+    { native: '백', latin: 'Baek' },
+    { native: '허', latin: 'Heo' },
+    { native: '남', latin: 'Nam' },
+    { native: '심', latin: 'Shim' },
+    { native: '노', latin: 'Noh' },
+    { native: '하', latin: 'Ha' },
+    { native: '곽', latin: 'Kwak' },
+    { native: '성', latin: 'Sung' },
+    { native: '차', latin: 'Cha' },
+    { native: '주', latin: 'Joo' },
+    { native: '우', latin: 'Woo' },
+    { native: '구', latin: 'Koo' },
+    { native: '민', latin: 'Min' },
+    { native: '진', latin: 'Jin' },
+    { native: '지', latin: 'Ji' },
+    { native: '엄', latin: 'Eom' },
+    { native: '채', latin: 'Chae' },
+    { native: '원', latin: 'Won' },
+    { native: '천', latin: 'Cheon' },
+    { native: '방', latin: 'Bang' },
+    { native: '공', latin: 'Kong' },
+    { native: '현', latin: 'Hyun' }
   ],
   phonePrefixes: {
     SEOUL: ['2'],

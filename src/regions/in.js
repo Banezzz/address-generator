@@ -42,7 +42,9 @@ export const region = {
       { lat: 19.1197, lng: 72.8464 },
       { lat: 19.0607, lng: 72.8362 },
       { lat: 19.0728, lng: 72.8826 },
-      { lat: 19.0022, lng: 72.8416 }
+      { lat: 19.0022, lng: 72.8416 },
+      { lat: 19.1136, lng: 72.8697 },
+      { lat: 19.1663, lng: 72.8526 }
     ],
     DELHI: [
       { lat: 28.6328, lng: 77.2197 },
@@ -50,7 +52,11 @@ export const region = {
       { lat: 28.5245, lng: 77.1855 },
       { lat: 28.5672, lng: 77.21 },
       { lat: 28.6507, lng: 77.2303 },
-      { lat: 28.5355, lng: 77.241 }
+      { lat: 28.5355, lng: 77.241 },
+      { lat: 28.5921, lng: 77.229 },
+      { lat: 28.6448, lng: 77.1889 },
+      { lat: 28.5494, lng: 77.2535 },
+      { lat: 28.6692, lng: 77.116 }
     ],
     BENGALURU: [
       { lat: 12.9716, lng: 77.5946 },
@@ -58,7 +64,11 @@ export const region = {
       { lat: 12.9784, lng: 77.6408 },
       { lat: 12.9279, lng: 77.6271 },
       { lat: 13.0068, lng: 77.5696 },
-      { lat: 12.9592, lng: 77.6974 }
+      { lat: 12.9592, lng: 77.6974 },
+      { lat: 12.9121, lng: 77.6446 },
+      { lat: 12.9698, lng: 77.7499 },
+      { lat: 12.9982, lng: 77.553 },
+      { lat: 12.925, lng: 77.5938 }
     ],
     HYDERABAD: [
       { lat: 17.385, lng: 78.4867 },
@@ -66,7 +76,11 @@ export const region = {
       { lat: 17.4448, lng: 78.3498 },
       { lat: 17.3616, lng: 78.4747 },
       { lat: 17.4375, lng: 78.4483 },
-      { lat: 17.4504, lng: 78.3811 }
+      { lat: 17.4504, lng: 78.3811 },
+      { lat: 17.4156, lng: 78.4347 },
+      { lat: 17.4319, lng: 78.407 },
+      { lat: 17.4399, lng: 78.4983 },
+      { lat: 17.4948, lng: 78.3996 }
     ],
     CHENNAI: [
       { lat: 13.0418, lng: 80.2341 },
@@ -74,7 +88,11 @@ export const region = {
       { lat: 13.0338, lng: 80.2686 },
       { lat: 13.085, lng: 80.2101 },
       { lat: 13.0068, lng: 80.2206 },
-      { lat: 12.9815, lng: 80.218 }
+      { lat: 12.9815, lng: 80.218 },
+      { lat: 13.0674, lng: 80.2376 },
+      { lat: 13.05, lng: 80.2508 },
+      { lat: 12.9716, lng: 80.2432 },
+      { lat: 13.0732, lng: 80.2609 }
     ],
     PUNE: [
       { lat: 18.5362, lng: 73.8939 },
@@ -82,7 +100,11 @@ export const region = {
       { lat: 18.5679, lng: 73.9143 },
       { lat: 18.5074, lng: 73.8077 },
       { lat: 18.559, lng: 73.7868 },
-      { lat: 18.5204, lng: 73.8567 }
+      { lat: 18.5204, lng: 73.8567 },
+      { lat: 18.5529, lng: 73.8797 },
+      { lat: 18.5089, lng: 73.9259 },
+      { lat: 18.4967, lng: 73.8602 },
+      { lat: 18.5913, lng: 73.7389 }
     ]
   },
   givenNames: [
@@ -96,6 +118,20 @@ export const region = {
     { native: 'राहुल', latin: 'Rahul', gender: 'Male' },
     { native: 'सिद्धार्थ', latin: 'Siddharth', gender: 'Male' },
     { native: 'करन', latin: 'Karan', gender: 'Male' },
+    { native: 'इशान', latin: 'Ishaan', gender: 'Male' },
+    { native: 'नितिन', latin: 'Nitin', gender: 'Male' },
+    { native: 'अखिल', latin: 'Akhil', gender: 'Male' },
+    { native: 'प्रणव', latin: 'Pranav', gender: 'Male' },
+    { native: 'निखिल', latin: 'Nikhil', gender: 'Male' },
+    { native: 'वरुण', latin: 'Varun', gender: 'Male' },
+    { native: 'आर्यन', latin: 'Aryan', gender: 'Male' },
+    { native: 'हर्ष', latin: 'Harsh', gender: 'Male' },
+    { native: 'देव', latin: 'Dev', gender: 'Male' },
+    { native: 'अभिषेक', latin: 'Abhishek', gender: 'Male' },
+    { native: 'संदीप', latin: 'Sandeep', gender: 'Male' },
+    { native: 'विक्रम', latin: 'Vikram', gender: 'Male' },
+    { native: 'आयुष', latin: 'Ayush', gender: 'Male' },
+    { native: 'गौरव', latin: 'Gaurav', gender: 'Male' },
     { native: 'अनन्या', latin: 'Ananya', gender: 'Female' },
     { native: 'मेधा', latin: 'Medha', gender: 'Female' },
     { native: 'आध्या', latin: 'Aadhya', gender: 'Female' },
@@ -106,10 +142,20 @@ export const region = {
     { native: 'मीरा', latin: 'Meera', gender: 'Female' },
     { native: 'सारा', latin: 'Sara', gender: 'Female' },
     { native: 'रिया', latin: 'Riya', gender: 'Female' },
-    { native: 'इशान', latin: 'Ishaan', gender: 'Male' },
-    { native: 'नितिन', latin: 'Nitin', gender: 'Male' },
     { native: 'तारा', latin: 'Tara', gender: 'Female' },
-    { native: 'निशा', latin: 'Nisha', gender: 'Female' }
+    { native: 'निशा', latin: 'Nisha', gender: 'Female' },
+    { native: 'अदिति', latin: 'Aditi', gender: 'Female' },
+    { native: 'ईशा', latin: 'Isha', gender: 'Female' },
+    { native: 'श्रेया', latin: 'Shreya', gender: 'Female' },
+    { native: 'पूजा', latin: 'Pooja', gender: 'Female' },
+    { native: 'अंजलि', latin: 'Anjali', gender: 'Female' },
+    { native: 'स्नेहा', latin: 'Sneha', gender: 'Female' },
+    { native: 'तनवी', latin: 'Tanvi', gender: 'Female' },
+    { native: 'कृतिका', latin: 'Kritika', gender: 'Female' },
+    { native: 'नंदिनी', latin: 'Nandini', gender: 'Female' },
+    { native: 'रोशनी', latin: 'Roshni', gender: 'Female' },
+    { native: 'दिव्या', latin: 'Divya', gender: 'Female' },
+    { native: 'आकांक्षा', latin: 'Akanksha', gender: 'Female' }
   ],
   familyNames: [
     { native: 'शर्मा', latin: 'Sharma' },
@@ -135,7 +181,31 @@ export const region = {
     { native: 'अग्रवाल', latin: 'Agarwal' },
     { native: 'सुब्रमण्यन', latin: 'Subramanian' },
     { native: 'भट्ट', latin: 'Bhatt' },
-    { native: 'मिश्रा', latin: 'Mishra' }
+    { native: 'मिश्रा', latin: 'Mishra' },
+    { native: 'पांडे', latin: 'Pandey' },
+    { native: 'तिवारी', latin: 'Tiwari' },
+    { native: 'दुबे', latin: 'Dubey' },
+    { native: 'शुक्ला', latin: 'Shukla' },
+    { native: 'सक्सेना', latin: 'Saxena' },
+    { native: 'खन्ना', latin: 'Khanna' },
+    { native: 'अरोड़ा', latin: 'Arora' },
+    { native: 'सेठी', latin: 'Sethi' },
+    { native: 'बोस', latin: 'Bose' },
+    { native: 'मुखर्जी', latin: 'Mukherjee' },
+    { native: 'चटर्जी', latin: 'Chatterjee' },
+    { native: 'बनर्जी', latin: 'Banerjee' },
+    { native: 'चौधरी', latin: 'Chaudhary' },
+    { native: 'यादव', latin: 'Yadav' },
+    { native: 'जाधव', latin: 'Jadhav' },
+    { native: 'पवार', latin: 'Pawar' },
+    { native: 'शिंदे', latin: 'Shinde' },
+    { native: 'मेनन', latin: 'Menon' },
+    { native: 'पिल्लई', latin: 'Pillai' },
+    { native: 'वेंकटरमन', latin: 'Venkataraman' },
+    { native: 'कृष्णन', latin: 'Krishnan' },
+    { native: 'रॉय', latin: 'Roy' },
+    { native: 'घोष', latin: 'Ghosh' },
+    { native: 'आनंद', latin: 'Anand' }
   ],
   phonePrefixes: {
     MUMBAI: ['9820', '9821', '9819'],

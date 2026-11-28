@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { REGION_CONFIGS, getSubregionOptions } from '../src/config/regions.js'
+import { REGION_CONFIGS, getRegion, getSubregionOptions } from '../src/config/regions.js'
 import { getSeedCoordinates } from '../src/config/seeds.js'
 import { REGION_ADDRESS_TIMEOUT_MS, REGION_JITTER } from '../src/services/address/constants.js'
 import { formatAddressByRegion } from '../src/services/address/addressFormatter.js'
+import { getRandomLocation } from '../src/services/address/seedSelector.js'
 import { buildProfile } from '../src/services/profile.js'
 
 describe('region coverage', () => {
@@ -69,5 +70,27 @@ describe('region coverage', () => {
   it('gives Türkiye a timeout and jitter for urban centers', () => {
     expect(REGION_ADDRESS_TIMEOUT_MS.TR).toBe(22000)
     expect(REGION_JITTER.TR).toBe(0.016)
+  })
+
+  it('provides expanded combinatorial name pools and applies jitter to HK strict attempts', () => {
+    for (const config of REGION_CONFIGS) {
+      const region = getRegion(config.id)
+      const minPoolSize = config.id === 'US' || config.id === 'US_TAX_FREE' ? 64 : 48
+      expect(region.givenNames.length, `${config.id} givenNames`).toBeGreaterThanOrEqual(minPoolSize)
+      expect(region.familyNames.length, `${config.id} familyNames`).toBeGreaterThanOrEqual(minPoolSize)
+    }
+
+    const hkSeed0 = getSeedCoordinates('HK', 'HKI', 'subregion')[0]
+    const hkStrictLocation = getRandomLocation({
+      regionId: 'HK',
+      subregionId: 'HKI',
+      scope: 'subregion',
+      stage: 'strict',
+      attempt: 0,
+      retry: 0,
+      seedOffset: 0,
+      randomFn: () => 0.9
+    })
+    expect(hkStrictLocation.lat !== hkSeed0.lat || hkStrictLocation.lng !== hkSeed0.lng).toBe(true)
   })
 })
