@@ -1,9 +1,10 @@
 import { buildGeneratedResult, readGenerateOptions } from '../../services/generateResult.js'
+import { resolveAddressShard } from '../../services/address/addressCache.js'
 import { GenerateError } from '../../services/address/errors.js'
 import { readClientIp } from '../clientIp.js'
 import { jsonResponse } from '../response.js'
 import { consumeGenerateRateLimit } from '../rateLimit.js'
-import { buildSeenSetCookie, parseSeenCookie } from '../seenCookie.js'
+import { buildSeenSetCookie, parseSeenCookie, resolveRequestClientContext } from '../seenCookie.js'
 
 export async function handleGenerate (context) {
   const rate = await consumeGenerateRateLimit(context.env, readClientIp(context.request))
@@ -20,12 +21,15 @@ export async function handleGenerate (context) {
     regionId: requestedRegion,
     subregionId: requestedSubregion,
     forceRefresh,
+    clientId: requestedClientId,
     excludeAddresses,
     excludeName,
     excludeNames
   } = readGenerateOptions(context.url)
   const regionId = requestedRegion || 'US'
   const seenState = parseSeenCookie(context.request)
+  const { clientId, useClientShard } = resolveRequestClientContext(context.request, seenState, requestedClientId)
+  const shardId = useClientShard ? resolveAddressShard(clientId) : 0
   const result = await buildGeneratedResult({
     regionId,
     subregionId: requestedSubregion,
@@ -38,6 +42,7 @@ export async function handleGenerate (context) {
     excludeName,
     excludeNames,
     seenState,
+    shardId,
     logger: console
   })
 
@@ -60,6 +65,6 @@ export async function handleGenerate (context) {
     emailEntry: result.emailEntry
   }, 200, {
     'x-ratelimit-remaining': String(rate.remaining),
-    'set-cookie': buildSeenSetCookie(context.request, seenState, result)
+    'set-cookie': buildSeenSetCookie(context.request, seenState, result, clientId)
   })
 }

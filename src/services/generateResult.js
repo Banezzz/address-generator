@@ -1,6 +1,6 @@
 import { getRegionConfig, resolveSubregion } from '../config/regions.js'
 import { hasRegion } from '../regions/index.js'
-import { getExcludedSubregionsForRegion } from '../server/seenCookie.js'
+import { getExcludedSubregionsForRegion, normalizeClientId } from '../server/seenCookie.js'
 import { generateAddress } from './address.js'
 import { buildEmailEntry } from './email.js'
 import { GenerateError } from './address/errors.js'
@@ -10,6 +10,7 @@ export function readGenerateOptions (url) {
   const regionId = url.searchParams.get('region') || ''
   const subregionId = url.searchParams.get('subregion') || ''
   const forceRefresh = url.searchParams.has('refresh')
+  const clientId = normalizeClientId(url.searchParams.get('cid') || '')
   const excludeNames = url.searchParams
     .getAll('excludeName')
     .flatMap(value => value.split('||'))
@@ -27,6 +28,7 @@ export function readGenerateOptions (url) {
     regionId,
     subregionId,
     forceRefresh,
+    clientId,
     excludeName: excludeNames[0] || '',
     excludeNames,
     excludeAddresses
@@ -45,6 +47,7 @@ export async function buildGeneratedResult ({
   excludeName = '',
   excludeNames = [],
   seenState = null,
+  shardId = 0,
   logger = console
 }) {
   if (regionId && !hasRegion(regionId)) {
@@ -70,6 +73,7 @@ export async function buildGeneratedResult ({
     excludeAddresses,
     excludedAddressHashes: seenState?.addressHashes || [],
     excludedStreetHashes: seenState?.streetHashes || [],
+    shardId,
     logger
   })
   const profile = buildProfile({

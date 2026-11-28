@@ -75,9 +75,45 @@ describe('region coverage', () => {
   it('provides expanded combinatorial name pools and applies jitter to HK strict attempts', () => {
     for (const config of REGION_CONFIGS) {
       const region = getRegion(config.id)
-      const minPoolSize = config.id === 'US' || config.id === 'US_TAX_FREE' ? 64 : 48
-      expect(region.givenNames.length, `${config.id} givenNames`).toBeGreaterThanOrEqual(minPoolSize)
-      expect(region.familyNames.length, `${config.id} familyNames`).toBeGreaterThanOrEqual(minPoolSize)
+      const isUs = config.id === 'US' || config.id === 'US_TAX_FREE'
+      if (isUs) {
+        expect(region.givenNames.length, `${config.id} givenNames`).toBeGreaterThanOrEqual(200)
+        expect(region.familyNames.length, `${config.id} familyNames`).toBeGreaterThanOrEqual(200)
+        expect(region.givenNames.length * region.familyNames.length, `${config.id} combos`).toBeGreaterThanOrEqual(40000)
+      } else {
+        expect(region.givenNames.length * region.familyNames.length, `${config.id} combos`).toBeGreaterThanOrEqual(16000)
+      }
+
+      const givenLatin = new Set()
+      const givenNative = new Set()
+      for (const entry of region.givenNames) {
+        expect(['Male', 'Female']).toContain(entry.gender)
+        expect(entry.latin, `${config.id} given latin ${entry.latin}`).toMatch(/^[A-Za-z][A-Za-z' -]*$/)
+        givenLatin.add(entry.latin.toLowerCase())
+        if (!isUs) {
+          expect(entry.native, `${config.id} given native`).toBeTruthy()
+          givenNative.add(entry.native)
+        }
+      }
+      expect(givenLatin.size, `${config.id} unique given latin`).toBe(region.givenNames.length)
+      if (!isUs) {
+        expect(givenNative.size, `${config.id} unique given native`).toBe(region.givenNames.length)
+      }
+
+      const familyLatin = new Set()
+      const familyNative = new Set()
+      for (const entry of region.familyNames) {
+        expect(entry.latin, `${config.id} family latin ${entry.latin}`).toMatch(/^[A-Za-z][A-Za-z' -]*$/)
+        familyLatin.add(entry.latin.toLowerCase())
+        if (!isUs) {
+          expect(entry.native, `${config.id} family native`).toBeTruthy()
+          familyNative.add(entry.native)
+        }
+      }
+      expect(familyLatin.size, `${config.id} unique family latin`).toBe(region.familyNames.length)
+      if (!isUs) {
+        expect(familyNative.size, `${config.id} unique family native`).toBe(region.familyNames.length)
+      }
     }
 
     const hkSeed0 = getSeedCoordinates('HK', 'HKI', 'subregion')[0]

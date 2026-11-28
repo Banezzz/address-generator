@@ -1,3 +1,4 @@
+import { defaultRandom } from '../services/formatters.js'
 import { extractStreetSignature, hashSeenValue } from '../services/seenHash.js'
 
 export const SEEN_COOKIE_NAME = 'ag_seen'
@@ -10,7 +11,19 @@ const MAX_NAME_HASHES = 36
 const MAX_PART_HASHES = 16
 const MAX_SUBS = 12
 const HASH_TOKEN_PATTERN = /^[0-9a-z]{1,16}$/
+const CLIENT_ID_PATTERN = /^[0-9a-z]{6,16}$/
 const SUB_TOKEN_PATTERN = /^[A-Za-z0-9_]+~[A-Za-z0-9_]+$/
+
+export function normalizeClientId (value) {
+  const text = String(value ?? '').trim().toLowerCase()
+  return CLIENT_ID_PATTERN.test(text) ? text : ''
+}
+
+export function mintClientId (randomFn = defaultRandom) {
+  const partA = Math.floor(randomFn() * 60466176).toString(36).padStart(5, '0')
+  const partB = Math.floor(randomFn() * 60466176).toString(36).padStart(5, '0')
+  return `${partA}${partB}`.slice(0, 10)
+}
 
 export function createEmptySeenState () {
   return {
@@ -18,7 +31,8 @@ export function createEmptySeenState () {
     streetHashes: [],
     nameHashes: [],
     namePartHashes: [],
-    recentSubregions: []
+    recentSubregions: [],
+    clientId: ''
   }
 }
 
@@ -34,7 +48,7 @@ export function parseSeenCookie (request) {
   }
 
   const parts = rawValue.split('.')
-  if (parts.length !== 6 || parts[0] !== COOKIE_VERSION) {
+  if ((parts.length !== 6 && parts.length !== 7) || parts[0] !== COOKIE_VERSION) {
     return createEmptySeenState()
   }
 
@@ -43,7 +57,23 @@ export function parseSeenCookie (request) {
     streetHashes: parseTokenList(parts[2], '_', HASH_TOKEN_PATTERN, MAX_STREET_HASHES),
     nameHashes: parseTokenList(parts[3], '_', HASH_TOKEN_PATTERN, MAX_NAME_HASHES),
     namePartHashes: parseTokenList(parts[4], '_', HASH_TOKEN_PATTERN, MAX_PART_HASHES),
-    recentSubregions: parseTokenList(parts[5], '-', SUB_TOKEN_PATTERN, MAX_SUBS)
+    recentSubregions: parseTokenList(parts[5], '-', SUB_TOKEN_PATTERN, MAX_SUBS),
+    clientId: parts.length >= 7 ? normalizeClientId(parts[6]) : ''
+  }
+}
+
+export function resolveRequestClientContext (request, seenState, explicitClientId = '', randomFn = defaultRandom) {
+  const existingClientId = normalizeClientId(seenState?.clientId) || normalizeClientId(explicitClientId)
+  const clientId = existingClientId || mintClientId(randomFn)
+  const hasEdgeHeaders = Boolean(
+    request?.headers?.get?.('cf-connecting-ip') ||
+    request?.headers?.get?.('x-forwarded-for') ||
+    request?.headers?.get?.('cf-ray')
+  )
+
+  return {
+    clientId,
+    useClientShard: Boolean(existingClientId || hasEdgeHeaders)
   }
 }
 
@@ -59,8 +89,9 @@ export function getExcludedSubregionsForRegion (seenState, regionId) {
     .filter(Boolean)
 }
 
-export function buildSeenSetCookie (request, seenState, result) {
+export function buildSeenSetCookie (request, seenState, result, clientId = '') {
   const current = seenState || createEmptySeenState()
+  const resolvedClientId = normalizeClientId(clientId) || normalizeClientId(current.clientId) || mintClientId()
   const addrHash = hashSeenValue(result?.address?.fullAddress)
   const streetHash = hashSeenValue(extractStreetSignature(result?.regionId, result?.address))
   const nameHashes = [
@@ -91,7 +122,8 @@ export function buildSeenSetCookie (request, seenState, result) {
     nextState.streetHashes.join('_'),
     nextState.nameHashes.join('_'),
     nextState.namePartHashes.join('_'),
-    nextState.recentSubregions.join('-')
+    nextState.recentSubregions.join('-'),
+    resolvedClientId
   ].join('.')
 
   const attributes = [

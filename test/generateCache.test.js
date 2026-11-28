@@ -1,10 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleRequest } from '../src/index.js'
 import { generateAddress } from '../src/services/address.js'
-import { isValidCachedHit, pickCachedHit, resetAddressCacheForTests, writeCachedHit } from '../src/services/address/addressCache.js'
+import {
+  SHARD_COUNT,
+  isValidCachedHit,
+  pickCachedHit,
+  readCachedHits,
+  resetAddressCacheForTests,
+  resolveAddressShard,
+  writeCachedHit
+} from '../src/services/address/addressCache.js'
 import { classifyGenerateFailure } from '../src/services/address/errors.js'
 import { HttpError } from '../src/services/httpClient.js'
 import { resetRateLimitForTests } from '../src/server/rateLimit.js'
+import { parseSeenCookie } from '../src/server/seenCookie.js'
 import { buildProfile } from '../src/services/profile.js'
 import { extractStreetSignature, hashSeenValue } from '../src/services/seenHash.js'
 
@@ -443,5 +452,132 @@ describe('generate cache and error classification', () => {
     expect(result.street).toBe('Jingu-dori Street')
     expect(result.fullAddress).toBe('Jingu-dori Street, Shibuya, Tokyo 150-0043, Japan')
     expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('mints and preserves a 7th-segment clientId while reading legacy 6-part cookies', async () => {
+    const legacy = parseSeenCookie(new Request('https://example.com', {
+      headers: {
+        Cookie: 'ag_seen=v1.abc_def.st1.nm1.pt1.US~CA'
+      }
+    }))
+    expect(legacy.addressHashes).toEqual(['abc', 'def'])
+    expect(legacy.recentSubregions).toEqual(['US~CA'])
+    expect(legacy.clientId).toBe('')
+
+    const fetchFn = nominatimFetch()
+    const first = await handleRequest(new Request('https://example.com/api/generate?region=US&subregion=CA', {
+      headers: {
+        'cf-connecting-ip': '203.0.113.10'
+      }
+    }), { fetchFn })
+    const firstCookiePair = (first.headers.get('set-cookie') || '').split(';')[0]
+    const firstParts = firstCookiePair.replace('ag_seen=', '').split('.')
+    expect(firstParts).toHaveLength(7)
+    expect(firstParts[6]).toMatch(/^[0-9a-z]{6,16}$/)
+
+    const second = await handleRequest(new Request('https://example.com/api/generate?region=US&subregion=CA', {
+      headers: {
+        'cf-connecting-ip': '203.0.113.10',
+        Cookie: firstCookiePair
+      }
+    }), { fetchFn })
+    const secondCookiePair = (second.headers.get('set-cookie') || '').split(';')[0]
+    const secondParts = secondCookiePair.replace('ag_seen=', '').split('.')
+    expect(secondParts).toHaveLength(7)
+    expect(secondParts[6]).toBe(firstParts[6])
+  })
+
+  it('isolates concurrent users onto separate KV shards and warms cold shards from shard-0 anchor', async () => {
+    const pickedClients = []
+    const usedShards = new Set([0])
+    for (let i = 100000; pickedClients.length < 3 && i < 110000; i += 1) {
+      const cid = `usr${i.toString(36)}`
+      const shard = resolveAddressShard(cid, SHARD_COUNT)
+      if (!usedShards.has(shard)) {
+        usedShards.add(shard)
+        pickedClients.push({ cid, shard })
+      }
+    }
+    expect(pickedClients).toHaveLength(3)
+    const [clientA, clientB, clientCold] = pickedClients
+
+    const populateShard = async (shardId, prefix, count) => {
+      const addresses = new Set()
+      for (let idx = 1; idx <= count; idx += 1) {
+        const fullAddress = `${idx}00 ${prefix} Rd, Wilmington, DE 19801, United States`
+        addresses.add(fullAddress)
+        await writeCachedHit({}, 'US_TAX_FREE', 'DE', {
+          regionId: 'US_TAX_FREE',
+          subregionId: 'DE',
+          street: `${idx}00 ${prefix} Rd`,
+          city: 'Wilmington',
+          admin: 'Delaware',
+          postalCode: '19801',
+          country: 'United States',
+          fullAddress,
+          lat: 39.7 + shardId * 0.01 + idx * 0.0001,
+          lng: -75.5 - shardId * 0.01 - idx * 0.0001
+        }, shardId)
+      }
+      return addresses
+    }
+
+    const anchorAddresses = await populateShard(0, 'Anchor', 2)
+    const shardAAddresses = await populateShard(clientA.shard, 'Alpha', 12)
+    const shardBAddresses = await populateShard(clientB.shard, 'Bravo', 12)
+
+    const unusedFetch = vi.fn().mockRejectedValue(new Error('unexpected upstream call'))
+    const resA = await handleRequest(
+      new Request(`https://example.com/api/generate?region=US_TAX_FREE&subregion=DE&cid=${clientA.cid}`),
+      { fetchFn: unusedFetch }
+    )
+    const bodyA = await resA.json()
+    expect(resA.status).toBe(200)
+    expect(bodyA.fromCache).toBe(true)
+    expect(shardAAddresses.has(bodyA.address.fullAddress)).toBe(true)
+
+    const resB = await handleRequest(
+      new Request(`https://example.com/api/generate?region=US_TAX_FREE&subregion=DE&cid=${clientB.cid}`),
+      { fetchFn: unusedFetch }
+    )
+    const bodyB = await resB.json()
+    expect(resB.status).toBe(200)
+    expect(bodyB.fromCache).toBe(true)
+    expect(shardBAddresses.has(bodyB.address.fullAddress)).toBe(true)
+    expect(bodyB.address.fullAddress).not.toBe(bodyA.address.fullAddress)
+    expect(unusedFetch).not.toHaveBeenCalled()
+
+    const warmFetch = nominatimFetch({
+      lat: '39.1582',
+      lon: '-75.5244',
+      display_name: '777 King St, Wilmington, Delaware, United States',
+      address: {
+        country_code: 'us',
+        country: 'United States',
+        state: 'Delaware',
+        city: 'Wilmington',
+        road: 'King St',
+        house_number: '777',
+        postcode: '19801'
+      }
+    })
+    const waitPromises = []
+    const ctx = { waitUntil: vi.fn(p => waitPromises.push(p)) }
+
+    const resCold = await handleRequest(
+      new Request(`https://example.com/api/generate?region=US_TAX_FREE&subregion=DE&cid=${clientCold.cid}`),
+      { fetchFn: warmFetch, ctx }
+    )
+    const bodyCold = await resCold.json()
+    expect(resCold.status).toBe(200)
+    expect(bodyCold.fromCache).toBe(true)
+    expect(anchorAddresses.has(bodyCold.address.fullAddress)).toBe(true)
+    expect(ctx.waitUntil).toHaveBeenCalledTimes(1)
+
+    await Promise.all(waitPromises)
+    expect(warmFetch).toHaveBeenCalledTimes(1)
+    const warmedHits = await readCachedHits({}, 'US_TAX_FREE', 'DE', clientCold.shard)
+    expect(warmedHits).toHaveLength(1)
+    expect(warmedHits[0].address.fullAddress).toContain('777 King St')
   })
 })

@@ -13,8 +13,12 @@ import {
 } from './constants.js'
 import { normalizeGeocodeResult } from './addressNormalizer.js'
 import {
+  MIN_STANDALONE_SHARD_HITS,
+  SHARD_COUNT,
   filterExcludedHits,
+  mergeUniqueHits,
   normalizeAddressKey,
+  normalizeShardId,
   pickCachedHit,
   readCachedHits,
   shouldServeCachedResult,
@@ -26,6 +30,7 @@ import { getRandomLocation, getSeedScopes } from './seedSelector.js'
 
 const MAX_DUPLICATE_SKIPS = 8
 const MAX_NON_LATIN_SKIPS = 6
+const MAX_CONCURRENT_WARMS = 3
 const warmingSlots = new Set()
 
 export async function generateAddress ({
@@ -39,6 +44,7 @@ export async function generateAddress ({
   excludeAddresses = [],
   excludedAddressHashes = [],
   excludedStreetHashes = [],
+  shardId = 0,
   randomFn = defaultRandom,
   logger = console
 }) {
@@ -50,8 +56,26 @@ export async function generateAddress ({
   const timeoutMs = REGION_ADDRESS_TIMEOUT_MS[regionId] || ADDRESS_GENERATION_TIMEOUT_MS
   const startedAt = Date.now()
   const httpClient = createHttpClient({ fetchFn, logger })
-  const cachedHits = await readCachedHits(env, regionId, subregionId)
-  const availableHits = filterExcludedHits(cachedHits, excludeAddresses, excludedAddressHashes)
+  const activeShard = normalizeShardId(shardId)
+  const primaryHits = await readCachedHits(env, regionId, subregionId, activeShard)
+  let availableHits = filterExcludedHits(primaryHits, excludeAddresses, excludedAddressHashes)
+  let anchorHits = null
+  let candidatePool = primaryHits
+
+  if (activeShard !== 0 && (primaryHits.length < MIN_STANDALONE_SHARD_HITS || availableHits.length === 0)) {
+    anchorHits = await readCachedHits(env, regionId, subregionId, 0)
+    candidatePool = mergeUniqueHits(primaryHits, anchorHits)
+    availableHits = filterExcludedHits(candidatePool, excludeAddresses, excludedAddressHashes)
+
+    if (availableHits.length === 0 && SHARD_COUNT > 2) {
+      const neighborShard = activeShard < SHARD_COUNT - 1 ? activeShard + 1 : 1
+      if (neighborShard !== activeShard && neighborShard !== 0) {
+        const neighborHits = await readCachedHits(env, regionId, subregionId, neighborShard)
+        candidatePool = mergeUniqueHits(candidatePool, neighborHits)
+        availableHits = filterExcludedHits(candidatePool, excludeAddresses, excludedAddressHashes)
+      }
+    }
+  }
 
   if (shouldServeCachedResult(availableHits, forceRefresh)) {
     const hit = pickCachedHit(availableHits, randomFn, excludedStreetHashes)
@@ -67,7 +91,10 @@ export async function generateAddress ({
         logger,
         httpClient,
         timeoutMs,
-        cachedHits,
+        shardId: activeShard,
+        cachedHits: primaryHits,
+        extraKnownHits: anchorHits || [],
+        servedFromFallback: activeShard !== 0 && primaryHits.length === 0,
         forceRefresh
       })
 
@@ -78,8 +105,9 @@ export async function generateAddress ({
     }
   }
 
-  const knownAddresses = buildKnownAddressSet(cachedHits, excludeAddresses)
-  const knownHashes = buildKnownHashSet(cachedHits, excludeAddresses, excludedAddressHashes)
+  const knownPool = anchorHits ? mergeUniqueHits(primaryHits, anchorHits) : primaryHits
+  const knownAddresses = buildKnownAddressSet(knownPool, excludeAddresses)
+  const knownHashes = buildKnownHashSet(knownPool, excludeAddresses, excludedAddressHashes)
 
   try {
     const generated = await searchAddress({
@@ -87,6 +115,7 @@ export async function generateAddress ({
       regionConfig,
       subregionId,
       requestId,
+      shardId: activeShard,
       randomFn,
       logger,
       httpClient,
@@ -97,7 +126,10 @@ export async function generateAddress ({
       avoidDuplicates: knownAddresses.size > 0 || knownHashes.size > 0
     })
 
-    await writeCachedHit(env, regionId, subregionId, generated)
+    await writeCachedHit(env, regionId, subregionId, generated, activeShard)
+    if (activeShard !== 0 && Array.isArray(anchorHits) && anchorHits.length === 0) {
+      await writeCachedHit(env, regionId, subregionId, generated, 0)
+    }
     return {
       ...generated,
       fromCache: false
@@ -118,20 +150,29 @@ function scheduleCacheWarming ({
   logger,
   httpClient,
   timeoutMs,
+  shardId = 0,
   cachedHits,
+  extraKnownHits = [],
+  servedFromFallback = false,
   forceRefresh
 }) {
-  if (typeof ctx?.waitUntil !== 'function' || !shouldWarmCacheInBackground(cachedHits, forceRefresh, randomFn)) {
+  const activeShard = normalizeShardId(shardId)
+  const shouldWarm = servedFromFallback
+    ? !forceRefresh
+    : shouldWarmCacheInBackground(cachedHits, forceRefresh, randomFn)
+
+  if (typeof ctx?.waitUntil !== 'function' || !shouldWarm) {
     return
   }
 
-  const slotKey = `${regionId}:${subregionId || 'any'}`
-  if (warmingSlots.has(slotKey)) {
+  const slotKey = `${regionId}:${subregionId || 'any'}:s${activeShard}`
+  if (warmingSlots.has(slotKey) || warmingSlots.size >= MAX_CONCURRENT_WARMS) {
     return
   }
 
-  const knownAddresses = buildKnownAddressSet(cachedHits, [])
-  const knownHashes = buildKnownHashSet(cachedHits, [], [])
+  const knownPool = mergeUniqueHits(cachedHits, extraKnownHits)
+  const knownAddresses = buildKnownAddressSet(knownPool, [])
+  const knownHashes = buildKnownHashSet(knownPool, [], [])
 
   warmingSlots.add(slotKey)
   const warmPromise = searchAddress({
@@ -139,6 +180,7 @@ function scheduleCacheWarming ({
     regionConfig,
     subregionId,
     requestId,
+    shardId: activeShard,
     randomFn,
     logger,
     httpClient,
@@ -150,7 +192,7 @@ function scheduleCacheWarming ({
   })
     .then(async warmed => {
       if (warmed) {
-        await writeCachedHit(env, regionId, subregionId, warmed)
+        await writeCachedHit(env, regionId, subregionId, warmed, activeShard)
       }
     })
     .catch(() => {})
@@ -181,6 +223,7 @@ async function searchAddress ({
   regionConfig,
   subregionId,
   requestId,
+  shardId = 0,
   randomFn,
   logger,
   httpClient,
@@ -190,7 +233,7 @@ async function searchAddress ({
   knownHashes = new Set(),
   avoidDuplicates = false
 }) {
-  const seedOffset = Math.floor(randomFn() * 997)
+  const seedOffset = (Math.floor(randomFn() * 997) + shardId * 61) % 997
   let fallbackCandidate = null
   let duplicateMatches = 0
   let nonLatinSkips = 0
