@@ -100,10 +100,13 @@ describe('renderApp', () => {
       }
     })
 
-    expect(html).toContain('全名 / Full Name')
-    expect(html).not.toContain('本地姓名 / Native')
-    expect(html).toContain('🇹🇷 土耳其')
-    expect(html).toContain('🇮🇳 印度')
+    expect(html).toContain('全名')
+    expect(html).not.toContain('本地名')
+    expect(html).not.toContain('全名 / Full Name')
+    expect(html).toContain('TR · 土耳其')
+    expect(html).toContain('IN · 印度')
+    expect(html).toContain('class="kv-row copy-card"')
+    expect(html).not.toContain('class="hero-card"')
   })
 
   it('renders a bilingual error page with a retry link', () => {
