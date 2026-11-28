@@ -3,6 +3,7 @@ import { GenerateError } from '../../services/address/errors.js'
 import { readClientIp } from '../clientIp.js'
 import { jsonResponse } from '../response.js'
 import { consumeGenerateRateLimit } from '../rateLimit.js'
+import { buildSeenSetCookie, parseSeenCookie } from '../seenCookie.js'
 
 export async function handleGenerate (context) {
   const rate = await consumeGenerateRateLimit(context.env, readClientIp(context.request))
@@ -20,9 +21,11 @@ export async function handleGenerate (context) {
     subregionId: requestedSubregion,
     forceRefresh,
     excludeAddresses,
-    excludeName
+    excludeName,
+    excludeNames
   } = readGenerateOptions(context.url)
   const regionId = requestedRegion || 'US'
+  const seenState = parseSeenCookie(context.request)
   const result = await buildGeneratedResult({
     regionId,
     subregionId: requestedSubregion,
@@ -33,6 +36,8 @@ export async function handleGenerate (context) {
     forceRefresh,
     excludeAddresses,
     excludeName,
+    excludeNames,
+    seenState,
     logger: console
   })
 
@@ -54,6 +59,7 @@ export async function handleGenerate (context) {
     profile: result.profile,
     emailEntry: result.emailEntry
   }, 200, {
-    'x-ratelimit-remaining': String(rate.remaining)
+    'x-ratelimit-remaining': String(rate.remaining),
+    'set-cookie': buildSeenSetCookie(context.request, seenState, result)
   })
 }

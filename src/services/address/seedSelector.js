@@ -19,9 +19,14 @@ export function getRandomLocation ({
     return null
   }
 
-  const seedIndex = region?.shouldCycleSeeds()
-    ? (seedOffset + retry * ATTEMPTS_PER_RETRY + attempt) % seeds.length
-    : randomIndex(seeds.length, randomFn)
+  let seedIndex
+  if (region?.shouldCycleSeeds() && seeds.length > 1) {
+    const stride = pickCoprimeStride(seeds.length, seedOffset)
+    const step = retry * ATTEMPTS_PER_RETRY + attempt
+    seedIndex = (seedOffset + step * stride) % seeds.length
+  } else {
+    seedIndex = randomIndex(seeds.length, randomFn)
+  }
   const seed = seeds[seedIndex]
 
   if (region?.preferExactSeed({ scope, stage, attempt, seedCount: seeds.length })) {
@@ -42,4 +47,34 @@ export function getRandomLocation ({
 export function getSeedScopes (regionId, stage, retry) {
   const region = getRegion(regionId)
   return region?.getSeedScopes(stage, retry) || ['subregion']
+}
+
+function pickCoprimeStride (length, seedOffset) {
+  if (length <= 2) {
+    return 1
+  }
+
+  const coprimes = []
+  for (let candidate = 1; candidate < length; candidate += 1) {
+    if (gcd(candidate, length) === 1) {
+      coprimes.push(candidate)
+    }
+  }
+
+  if (!coprimes.length) {
+    return 1
+  }
+
+  return coprimes[Math.abs(Math.floor(seedOffset)) % coprimes.length]
+}
+
+function gcd (a, b) {
+  let x = Math.abs(a)
+  let y = Math.abs(b)
+  while (y !== 0) {
+    const tmp = x % y
+    x = y
+    y = tmp
+  }
+  return x
 }

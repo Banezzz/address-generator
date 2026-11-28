@@ -4,6 +4,7 @@ import { buildGeneratedResult, readGenerateOptions } from '../services/generateR
 import { readClientIp } from './clientIp.js'
 import { consumeGenerateRateLimit } from './rateLimit.js'
 import { htmlResponse } from './response.js'
+import { buildSeenSetCookie, parseSeenCookie } from './seenCookie.js'
 import { renderApp, renderErrorPage } from '../ui/template.js'
 
 export async function handlePageRequest (context) {
@@ -12,7 +13,8 @@ export async function handlePageRequest (context) {
     subregionId: requestedSubregion,
     forceRefresh,
     excludeAddresses,
-    excludeName
+    excludeName,
+    excludeNames
   } = readGenerateOptions(context.url)
 
   if (requestedRegion && !hasRegion(requestedRegion)) {
@@ -33,6 +35,7 @@ export async function handlePageRequest (context) {
   }
 
   const regionId = requestedRegion || 'US'
+  const seenState = parseSeenCookie(context.request)
 
   try {
     const result = await buildGeneratedResult({
@@ -45,10 +48,14 @@ export async function handlePageRequest (context) {
       forceRefresh,
       excludeAddresses,
       excludeName,
+      excludeNames,
+      seenState,
       logger: console
     })
 
-    return htmlResponse(renderApp(result))
+    return htmlResponse(renderApp(result), 200, {
+      'set-cookie': buildSeenSetCookie(context.request, seenState, result)
+    })
   } catch (error) {
     const classified = error instanceof GenerateError
       ? error
