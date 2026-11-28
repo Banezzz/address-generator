@@ -38,7 +38,10 @@ export const region = {
       { lat: 10.7812, lng: 106.7123 },
       { lat: 10.7712, lng: 106.7289 },
       { lat: 10.7923, lng: 106.6589 },
-      { lat: 10.7589, lng: 106.7123 }
+      { lat: 10.7589, lng: 106.7123 },
+      { lat: 10.8012, lng: 106.7115 },
+      { lat: 10.7302, lng: 106.7219 },
+      { lat: 10.7556, lng: 106.6654 }
     ],
     HANOI: [
       { lat: 21.0285, lng: 105.8542 },
@@ -47,7 +50,10 @@ export const region = {
       { lat: 21.0412, lng: 105.8623 },
       { lat: 21.0123, lng: 105.8289 },
       { lat: 21.0389, lng: 105.8412 },
-      { lat: 21.0212, lng: 105.8712 }
+      { lat: 21.0212, lng: 105.8712 },
+      { lat: 21.0306, lng: 105.8168 },
+      { lat: 21.0031, lng: 105.8201 },
+      { lat: 21.0472, lng: 105.8342 }
     ],
     DANANG: [
       { lat: 16.0544, lng: 108.2022 },
@@ -55,7 +61,11 @@ export const region = {
       { lat: 16.0603, lng: 108.2244 },
       { lat: 16.0412, lng: 108.1912 },
       { lat: 16.0789, lng: 108.2089 },
-      { lat: 16.0523, lng: 108.2389 }
+      { lat: 16.0523, lng: 108.2389 },
+      { lat: 16.0688, lng: 108.2412 },
+      { lat: 16.0472, lng: 108.2156 },
+      { lat: 16.0742, lng: 108.1795 },
+      { lat: 16.0315, lng: 108.2238 }
     ],
     CANTHO: [
       { lat: 10.0452, lng: 105.7469 },
@@ -63,7 +73,11 @@ export const region = {
       { lat: 10.0281, lng: 105.7682 },
       { lat: 10.0512, lng: 105.7289 },
       { lat: 10.0212, lng: 105.7612 },
-      { lat: 10.0389, lng: 105.7989 }
+      { lat: 10.0389, lng: 105.7989 },
+      { lat: 10.0305, lng: 105.7791 },
+      { lat: 10.0485, lng: 105.7662 },
+      { lat: 10.0175, lng: 105.7484 },
+      { lat: 10.0588, lng: 105.7524 }
     ]
   },
   givenNames: [
@@ -77,6 +91,20 @@ export const region = {
     { native: 'Yến Nhi', latin: 'Yen Nhi', gender: 'Female' },
     { native: 'Thanh Trúc', latin: 'Thanh Truc', gender: 'Female' },
     { native: 'Hải Yến', latin: 'Hai Yen', gender: 'Female' },
+    { native: 'Lan Anh', latin: 'Lan Anh', gender: 'Female' },
+    { native: 'Thùy Trang', latin: 'Thuy Trang', gender: 'Female' },
+    { native: 'Khánh Vy', latin: 'Khanh Vy', gender: 'Female' },
+    { native: 'Kim Ngân', latin: 'Kim Ngan', gender: 'Female' },
+    { native: 'Quỳnh Như', latin: 'Quynh Nhu', gender: 'Female' },
+    { native: 'Mỹ Linh', latin: 'My Linh', gender: 'Female' },
+    { native: 'Ngọc Diệp', latin: 'Ngoc Diep', gender: 'Female' },
+    { native: 'Tú Anh', latin: 'Tu Anh', gender: 'Female' },
+    { native: 'Bảo Trâm', latin: 'Bao Tram', gender: 'Female' },
+    { native: 'Hoàng Yến', latin: 'Hoang Yen', gender: 'Female' },
+    { native: 'Thanh Thảo', latin: 'Thanh Thao', gender: 'Female' },
+    { native: 'Bích Ngọc', latin: 'Bich Ngoc', gender: 'Female' },
+    { native: 'Diệu Linh', latin: 'Dieu Linh', gender: 'Female' },
+    { native: 'Mai Phương', latin: 'Mai Phuong', gender: 'Female' },
     { native: 'Quốc Bảo', latin: 'Quoc Bao', gender: 'Male' },
     { native: 'Gia Huy', latin: 'Gia Huy', gender: 'Male' },
     { native: 'Minh Quân', latin: 'Minh Quan', gender: 'Male' },
@@ -86,7 +114,21 @@ export const region = {
     { native: 'Anh Khoa', latin: 'Anh Khoa', gender: 'Male' },
     { native: 'Bảo Long', latin: 'Bao Long', gender: 'Male' },
     { native: 'Thành Đạt', latin: 'Thanh Dat', gender: 'Male' },
-    { native: 'Quang Minh', latin: 'Quang Minh', gender: 'Male' }
+    { native: 'Quang Minh', latin: 'Quang Minh', gender: 'Male' },
+    { native: 'Minh Khang', latin: 'Minh Khang', gender: 'Male' },
+    { native: 'Hải Đăng', latin: 'Hai Dang', gender: 'Male' },
+    { native: 'Thiên Ân', latin: 'Thien An', gender: 'Male' },
+    { native: 'Nhật Minh', latin: 'Nhat Minh', gender: 'Male' },
+    { native: 'Trung Kiên', latin: 'Trung Kien', gender: 'Male' },
+    { native: 'Hoài Nam', latin: 'Hoai Nam', gender: 'Male' },
+    { native: 'Văn Hùng', latin: 'Van Hung', gender: 'Male' },
+    { native: 'Công Danh', latin: 'Cong Danh', gender: 'Male' },
+    { native: 'Khánh Duy', latin: 'Khanh Duy', gender: 'Male' },
+    { native: 'Bảo Khánh', latin: 'Bao Khanh', gender: 'Male' },
+    { native: 'Tấn Phát', latin: 'Tan Phat', gender: 'Male' },
+    { native: 'Mạnh Dũng', latin: 'Manh Dung', gender: 'Male' },
+    { native: 'Việt Hoàng', latin: 'Viet Hoang', gender: 'Male' },
+    { native: 'Gia Bảo', latin: 'Gia Bao', gender: 'Male' }
   ],
   familyNames: [
     { native: 'Nguyễn', latin: 'Nguyen' },
@@ -108,7 +150,35 @@ export const region = {
     { native: 'Đinh', latin: 'Dinh' },
     { native: 'Trịnh', latin: 'Trinh' },
     { native: 'Đoàn', latin: 'Doan' },
-    { native: 'Trương', latin: 'Truong' }
+    { native: 'Trương', latin: 'Truong' },
+    { native: 'Mai', latin: 'Mai' },
+    { native: 'Cao', latin: 'Cao' },
+    { native: 'Tạ', latin: 'Ta' },
+    { native: 'Lưu', latin: 'Luu' },
+    { native: 'Hà', latin: 'Ha' },
+    { native: 'Tăng', latin: 'Tang' },
+    { native: 'Châu', latin: 'Chau' },
+    { native: 'Phùng', latin: 'Phung' },
+    { native: 'Tô', latin: 'To' },
+    { native: 'Thái', latin: 'Thai' },
+    { native: 'La', latin: 'La' },
+    { native: 'Lâm', latin: 'Lam' },
+    { native: 'Vương', latin: 'Vuong' },
+    { native: 'Quách', latin: 'Quach' },
+    { native: 'Kiều', latin: 'Kieu' },
+    { native: 'Nghiêm', latin: 'Nghiem' },
+    { native: 'Triệu', latin: 'Trieu' },
+    { native: 'Tống', latin: 'Tong' },
+    { native: 'Lương', latin: 'Luong' },
+    { native: 'Chu', latin: 'Chu' },
+    { native: 'Mạc', latin: 'Mac' },
+    { native: 'Thạch', latin: 'Thach' },
+    { native: 'Từ', latin: 'Tu' },
+    { native: 'Bạch', latin: 'Bach' },
+    { native: 'Đàm', latin: 'Dam' },
+    { native: 'Lại', latin: 'Lai' },
+    { native: 'Khổng', latin: 'Khong' },
+    { native: 'Khuất', latin: 'Khuat' }
   ],
   phonePrefixes: {
     HCMC: ['28'],

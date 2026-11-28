@@ -38,7 +38,10 @@ export const region = {
       { lat: 25.0567, lng: 121.5234 },
       { lat: 25.0389, lng: 121.5512 },
       { lat: 25.0287, lng: 121.5678 },
-      { lat: 25.0456, lng: 121.5412 }
+      { lat: 25.0456, lng: 121.5412 },
+      { lat: 25.0628, lng: 121.5332 },
+      { lat: 25.0796, lng: 121.576 },
+      { lat: 25.0169, lng: 121.5343 }
     ],
     TAICHUNG: [
       { lat: 24.1477, lng: 120.6736 },
@@ -46,7 +49,11 @@ export const region = {
       { lat: 24.1711, lng: 120.6424 },
       { lat: 24.1345, lng: 120.6892 },
       { lat: 24.1523, lng: 120.6587 },
-      { lat: 24.1789, lng: 120.6345 }
+      { lat: 24.1789, lng: 120.6345 },
+      { lat: 24.138, lng: 120.6648 },
+      { lat: 24.167, lng: 120.6836 },
+      { lat: 24.1225, lng: 120.6713 },
+      { lat: 24.1834, lng: 120.6168 }
     ],
     TAINAN: [
       { lat: 22.9999, lng: 120.227 },
@@ -54,7 +61,11 @@ export const region = {
       { lat: 22.9814, lng: 120.2187 },
       { lat: 23.0123, lng: 120.2156 },
       { lat: 22.9789, lng: 120.2345 },
-      { lat: 22.9878, lng: 120.1923 }
+      { lat: 22.9878, lng: 120.1923 },
+      { lat: 23.0052, lng: 120.2016 },
+      { lat: 22.9968, lng: 120.1815 },
+      { lat: 23.0202, lng: 120.2286 },
+      { lat: 22.9718, lng: 120.2122 }
     ],
     KAOHSIUNG: [
       { lat: 22.6273, lng: 120.3014 },
@@ -62,7 +73,11 @@ export const region = {
       { lat: 22.6309, lng: 120.3413 },
       { lat: 22.6412, lng: 120.3125 },
       { lat: 22.6234, lng: 120.2856 },
-      { lat: 22.6789, lng: 120.2978 }
+      { lat: 22.6789, lng: 120.2978 },
+      { lat: 22.6157, lng: 120.3046 },
+      { lat: 22.6562, lng: 120.3025 },
+      { lat: 22.6407, lng: 120.2825 },
+      { lat: 22.6684, lng: 120.3204 }
     ]
   },
   givenNames: [
@@ -76,6 +91,20 @@ export const region = {
     { native: '心怡', latin: 'Hsin-Yi', gender: 'Female' },
     { native: '宇晴', latin: 'Yu-Ching', gender: 'Female' },
     { native: '怡君', latin: 'Yi-Chun', gender: 'Female' },
+    { native: '雅婷', latin: 'Ya-Ting', gender: 'Female' },
+    { native: '宜蓁', latin: 'Yi-Chen', gender: 'Female' },
+    { native: '怡萱', latin: 'Yi-Hsuan', gender: 'Female' },
+    { native: '佩珊', latin: 'Pei-Shan', gender: 'Female' },
+    { native: '郁婷', latin: 'Yu-Ting', gender: 'Female' },
+    { native: '欣妤', latin: 'Hsin-Yu', gender: 'Female' },
+    { native: '佳蓉', latin: 'Chia-Jung', gender: 'Female' },
+    { native: '子晴', latin: 'Tzu-Ching', gender: 'Female' },
+    { native: '若瑜', latin: 'Jo-Yu', gender: 'Female' },
+    { native: '孟潔', latin: 'Meng-Chieh', gender: 'Female' },
+    { native: '亭均', latin: 'Ting-Chun', gender: 'Female' },
+    { native: '巧芸', latin: 'Chiao-Yun', gender: 'Female' },
+    { native: '安琪', latin: 'An-Chi', gender: 'Female' },
+    { native: '芷若', latin: 'Chih-Jo', gender: 'Female' },
     { native: '冠廷', latin: 'Kuan-Ting', gender: 'Male' },
     { native: '柏翰', latin: 'Po-Han', gender: 'Male' },
     { native: '承翰', latin: 'Cheng-Han', gender: 'Male' },
@@ -85,7 +114,21 @@ export const region = {
     { native: '子軒', latin: 'Tzu-Hsuan', gender: 'Male' },
     { native: '家豪', latin: 'Chia-Hao', gender: 'Male' },
     { native: '宗翰', latin: 'Tsung-Han', gender: 'Male' },
-    { native: '彥廷', latin: 'Yen-Ting', gender: 'Male' }
+    { native: '彥廷', latin: 'Yen-Ting', gender: 'Male' },
+    { native: '志明', latin: 'Chih-Ming', gender: 'Male' },
+    { native: '建宏', latin: 'Chien-Hung', gender: 'Male' },
+    { native: '俊傑', latin: 'Chun-Chieh', gender: 'Male' },
+    { native: '智偉', latin: 'Chih-Wei', gender: 'Male' },
+    { native: '瑋倫', latin: 'Wei-Lun', gender: 'Male' },
+    { native: '明哲', latin: 'Ming-Che', gender: 'Male' },
+    { native: '凱翔', latin: 'Kai-Hsiang', gender: 'Male' },
+    { native: '哲瑋', latin: 'Che-Wei', gender: 'Male' },
+    { native: '政霖', latin: 'Cheng-Lin', gender: 'Male' },
+    { native: '威廷', latin: 'Wei-Ting', gender: 'Male' },
+    { native: '育誠', latin: 'Yu-Cheng', gender: 'Male' },
+    { native: '昱翔', latin: 'Yu-Hsiang', gender: 'Male' },
+    { native: '博翔', latin: 'Po-Hsiang', gender: 'Male' },
+    { native: '敬軒', latin: 'Ching-Hsuan', gender: 'Male' }
   ],
   familyNames: [
     { native: '陳', latin: 'Chen' },
@@ -107,7 +150,35 @@ export const region = {
     { native: '曾', latin: 'Tseng' },
     { native: '廖', latin: 'Liao' },
     { native: '賴', latin: 'Lai' },
-    { native: '周', latin: 'Chou' }
+    { native: '周', latin: 'Chou' },
+    { native: '徐', latin: 'Hsu' },
+    { native: '蘇', latin: 'Su' },
+    { native: '葉', latin: 'Yeh' },
+    { native: '莊', latin: 'Chuang' },
+    { native: '呂', latin: 'Lu' },
+    { native: '江', latin: 'Chiang' },
+    { native: '何', latin: 'Ho' },
+    { native: '蕭', latin: 'Hsiao' },
+    { native: '羅', latin: 'Lo' },
+    { native: '高', latin: 'Kao' },
+    { native: '潘', latin: 'Pan' },
+    { native: '簡', latin: 'Chien' },
+    { native: '朱', latin: 'Chu' },
+    { native: '鍾', latin: 'Chung' },
+    { native: '彭', latin: 'Peng' },
+    { native: '游', latin: 'Yu' },
+    { native: '詹', latin: 'Chan' },
+    { native: '胡', latin: 'Hu' },
+    { native: '施', latin: 'Shih' },
+    { native: '沈', latin: 'Shen' },
+    { native: '余', latin: 'Yu' },
+    { native: '盧', latin: 'Lu' },
+    { native: '梁', latin: 'Liang' },
+    { native: '顏', latin: 'Yen' },
+    { native: '柯', latin: 'Ko' },
+    { native: '孫', latin: 'Sun' },
+    { native: '宋', latin: 'Sung' },
+    { native: '魏', latin: 'Wei' }
   ],
   phonePrefixes: {
     TAIPEI: ['2'],

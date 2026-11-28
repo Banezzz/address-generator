@@ -2,6 +2,7 @@ import { getRegionConfig } from '../../config/regions.js'
 import { defaultRandom } from '../formatters.js'
 import { reverseGeocode } from '../geocodeClient.js'
 import { createHttpClient } from '../httpClient.js'
+import { hashSeenValue } from '../seenHash.js'
 import {
   ADDRESS_GENERATION_TIMEOUT_MS,
   ATTEMPTS_PER_RETRY,
@@ -22,7 +23,7 @@ import {
 import { GenerateError, classifyGenerateFailure } from './errors.js'
 import { getRandomLocation, getSeedScopes } from './seedSelector.js'
 
-const MAX_DUPLICATE_SKIPS = 2
+const MAX_DUPLICATE_SKIPS = 8
 const warmingSlots = new Set()
 
 export async function generateAddress ({
@@ -34,6 +35,8 @@ export async function generateAddress ({
   ctx,
   forceRefresh = false,
   excludeAddresses = [],
+  excludedAddressHashes = [],
+  excludedStreetHashes = [],
   randomFn = defaultRandom,
   logger = console
 }) {
@@ -46,10 +49,10 @@ export async function generateAddress ({
   const startedAt = Date.now()
   const httpClient = createHttpClient({ fetchFn, logger })
   const cachedHits = await readCachedHits(env, regionId, subregionId)
-  const availableHits = filterExcludedHits(cachedHits, excludeAddresses)
+  const availableHits = filterExcludedHits(cachedHits, excludeAddresses, excludedAddressHashes)
 
   if (shouldServeCachedResult(availableHits, forceRefresh)) {
-    const hit = pickCachedHit(availableHits, randomFn)
+    const hit = pickCachedHit(availableHits, randomFn, excludedStreetHashes)
     if (hit?.address) {
       scheduleCacheWarming({
         ctx,
@@ -73,6 +76,9 @@ export async function generateAddress ({
     }
   }
 
+  const knownAddresses = buildKnownAddressSet(cachedHits, excludeAddresses)
+  const knownHashes = buildKnownHashSet(cachedHits, excludeAddresses, excludedAddressHashes)
+
   try {
     const generated = await searchAddress({
       regionId,
@@ -84,8 +90,9 @@ export async function generateAddress ({
       httpClient,
       timeoutMs,
       startedAt,
-      knownAddresses: buildKnownAddressSet(cachedHits, excludeAddresses),
-      avoidDuplicates: excludeAddresses.length > 0
+      knownAddresses,
+      knownHashes,
+      avoidDuplicates: knownAddresses.size > 0 || knownHashes.size > 0
     })
 
     await writeCachedHit(env, regionId, subregionId, generated)
@@ -112,7 +119,7 @@ function scheduleCacheWarming ({
   cachedHits,
   forceRefresh
 }) {
-  if (typeof ctx?.waitUntil !== 'function' || !shouldWarmCacheInBackground(cachedHits, forceRefresh)) {
+  if (typeof ctx?.waitUntil !== 'function' || !shouldWarmCacheInBackground(cachedHits, forceRefresh, randomFn)) {
     return
   }
 
@@ -120,6 +127,9 @@ function scheduleCacheWarming ({
   if (warmingSlots.has(slotKey)) {
     return
   }
+
+  const knownAddresses = buildKnownAddressSet(cachedHits, [])
+  const knownHashes = buildKnownHashSet(cachedHits, [], [])
 
   warmingSlots.add(slotKey)
   const warmPromise = searchAddress({
@@ -132,8 +142,9 @@ function scheduleCacheWarming ({
     httpClient,
     timeoutMs: Math.min(timeoutMs, 10000),
     startedAt: Date.now(),
-    knownAddresses: buildKnownAddressSet(cachedHits, []),
-    avoidDuplicates: true
+    knownAddresses,
+    knownHashes,
+    avoidDuplicates: knownAddresses.size > 0 || knownHashes.size > 0
   })
     .then(async warmed => {
       if (warmed) {
@@ -155,6 +166,14 @@ function buildKnownAddressSet (cachedHits, excludeAddresses) {
   ].filter(Boolean))
 }
 
+function buildKnownHashSet (cachedHits, excludeAddresses, excludedAddressHashes) {
+  return new Set([
+    ...cachedHits.map(hit => hashSeenValue(hit?.address?.fullAddress)),
+    ...excludeAddresses.map(hashSeenValue),
+    ...(excludedAddressHashes || [])
+  ].filter(Boolean))
+}
+
 async function searchAddress ({
   regionId,
   regionConfig,
@@ -166,12 +185,12 @@ async function searchAddress ({
   timeoutMs,
   startedAt,
   knownAddresses,
+  knownHashes = new Set(),
   avoidDuplicates = false
 }) {
   const seedOffset = Math.floor(randomFn() * 997)
   let fallbackCandidate = null
   let duplicateMatches = 0
-  let lastDuplicateKey = ''
 
   for (const stage of VALIDATION_STAGES) {
     for (let retry = 0; retry < MAX_RETRIES; retry += 1) {
@@ -232,18 +251,20 @@ async function searchAddress ({
 
             if (normalized) {
               const addressKey = normalizeAddressKey(normalized.fullAddress)
-              const isDuplicate = avoidDuplicates && addressKey && knownAddresses.has(addressKey)
+              const addressHash = hashSeenValue(addressKey)
+              const isDuplicate = avoidDuplicates && Boolean(
+                (addressKey && knownAddresses.has(addressKey)) ||
+                (addressHash && knownHashes.has(addressHash))
+              )
               if (!isDuplicate) {
                 return normalized
               }
 
               fallbackCandidate = fallbackCandidate || normalized
               duplicateMatches += 1
-              // Bail early when repeated attempts keep resolving to the exact same record.
-              if (addressKey === lastDuplicateKey || duplicateMatches > MAX_DUPLICATE_SKIPS) {
+              if (duplicateMatches >= MAX_DUPLICATE_SKIPS) {
                 return fallbackCandidate
               }
-              lastDuplicateKey = addressKey
             }
           } catch (error) {
             const isLastCandidate = stage === VALIDATION_STAGES[VALIDATION_STAGES.length - 1] &&

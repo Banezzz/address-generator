@@ -38,33 +38,44 @@ export const region = {
       { lat: 22.2839, lng: 114.1548 },
       { lat: 22.2871, lng: 114.1912 },
       { lat: 22.2908, lng: 114.2003 },
-      { lat: 22.248, lng: 114.1595 },
+      { lat: 22.2856, lng: 114.2124 },
+      { lat: 22.2788, lng: 114.2286 },
       { lat: 22.2642, lng: 114.2361 },
-      { lat: 22.2488, lng: 114.1541 }
+      { lat: 22.2704, lng: 114.1835 },
+      { lat: 22.248, lng: 114.1595 },
+      { lat: 22.2488, lng: 114.1541 },
+      { lat: 22.2862, lng: 114.1494 }
     ],
     KLN: [
       { lat: 22.2963, lng: 114.1722 },
+      { lat: 22.3052, lng: 114.1717 },
+      { lat: 22.313, lng: 114.1707 },
       { lat: 22.3186, lng: 114.1684 },
-      { lat: 22.3307, lng: 114.188 },
-      { lat: 22.3027, lng: 114.1772 },
-      { lat: 22.3121, lng: 114.1707 },
-      { lat: 22.3193, lng: 114.2086 },
+      { lat: 22.3247, lng: 114.1684 },
+      { lat: 22.3307, lng: 114.1623 },
       { lat: 22.3369, lng: 114.1946 },
-      { lat: 22.3273, lng: 114.1599 },
+      { lat: 22.3422, lng: 114.1957 },
+      { lat: 22.3292, lng: 114.1897 },
       { lat: 22.3236, lng: 114.1887 },
+      { lat: 22.308, lng: 114.1846 },
+      { lat: 22.3232, lng: 114.2099 },
+      { lat: 22.3122, lng: 114.2256 },
       { lat: 22.308, lng: 114.2242 }
     ],
     NT: [
       { lat: 22.3833, lng: 114.188 },
+      { lat: 22.3731, lng: 114.1785 },
+      { lat: 22.4244, lng: 114.2314 },
       { lat: 22.3712, lng: 114.1131 },
-      { lat: 22.4445, lng: 114.0222 },
+      { lat: 22.3574, lng: 114.1277 },
       { lat: 22.3949, lng: 113.9731 },
+      { lat: 22.4445, lng: 114.0222 },
+      { lat: 22.4572, lng: 114.0012 },
       { lat: 22.4467, lng: 114.1694 },
       { lat: 22.4523, lng: 114.1645 },
       { lat: 22.4919, lng: 114.1388 },
       { lat: 22.5037, lng: 114.1287 },
-      { lat: 22.4572, lng: 114.0012 },
-      { lat: 22.3154, lng: 113.9345 },
+      { lat: 22.382, lng: 114.2704 },
       { lat: 22.2879, lng: 113.9441 }
     ]
   },
@@ -79,6 +90,20 @@ export const region = {
     { native: '思穎', latin: 'Wing', gender: 'Female' },
     { native: '心悠', latin: 'Hayley', gender: 'Female' },
     { native: '悅澄', latin: 'Serena', gender: 'Female' },
+    { native: '穎琳', latin: 'Cherry', gender: 'Female' },
+    { native: '家寶', latin: 'Bobo', gender: 'Female' },
+    { native: '敏儀', latin: 'Mandy', gender: 'Female' },
+    { native: '靜雯', latin: 'Fiona', gender: 'Female' },
+    { native: '雅婷', latin: 'Athena', gender: 'Female' },
+    { native: '可兒', latin: 'Joey', gender: 'Female' },
+    { native: '佩珊', latin: 'Sandy', gender: 'Female' },
+    { native: '卓盈', latin: 'Yuki', gender: 'Female' },
+    { native: '雪瑩', latin: 'Shirley', gender: 'Female' },
+    { native: '韻詩', latin: 'Denise', gender: 'Female' },
+    { native: '嘉敏', latin: 'Carman', gender: 'Female' },
+    { native: '晞彤', latin: 'Hailey', gender: 'Female' },
+    { native: '語嫣', latin: 'Clara', gender: 'Female' },
+    { native: '紫晴', latin: 'Ashley', gender: 'Female' },
     { native: '子軒', latin: 'Ryan', gender: 'Male' },
     { native: '俊熙', latin: 'Jason', gender: 'Male' },
     { native: '朗然', latin: 'Anson', gender: 'Male' },
@@ -88,7 +113,21 @@ export const region = {
     { native: '浩然', latin: 'Howard', gender: 'Male' },
     { native: '柏希', latin: 'Terence', gender: 'Male' },
     { native: '宇軒', latin: 'Nathan', gender: 'Male' },
-    { native: '彥廷', latin: 'Kenneth', gender: 'Male' }
+    { native: '彥廷', latin: 'Kenneth', gender: 'Male' },
+    { native: '家豪', latin: 'Gary', gender: 'Male' },
+    { native: '文傑', latin: 'Raymond', gender: 'Male' },
+    { native: '志明', latin: 'Jimmy', gender: 'Male' },
+    { native: '嘉誠', latin: 'Simon', gender: 'Male' },
+    { native: '啟聰', latin: 'Vincent', gender: 'Male' },
+    { native: '承恩', latin: 'Ian', gender: 'Male' },
+    { native: '奕朗', latin: 'Lucas', gender: 'Male' },
+    { native: '景滔', latin: 'Kevin', gender: 'Male' },
+    { native: '天樂', latin: 'Louis', gender: 'Male' },
+    { native: '澤鋒', latin: 'Nicholas', gender: 'Male' },
+    { native: '逸朗', latin: 'Justin', gender: 'Male' },
+    { native: '駿傑', latin: 'Eric', gender: 'Male' },
+    { native: '梓豪', latin: 'Matthew', gender: 'Male' },
+    { native: '冠傑', latin: 'Alvin', gender: 'Male' }
   ],
   familyNames: [
     { native: '陳', latin: 'Chan' },
@@ -110,7 +149,35 @@ export const region = {
     { native: '馮', latin: 'Fung' },
     { native: '朱', latin: 'Chu' },
     { native: '胡', latin: 'Wu' },
-    { native: '蔡', latin: 'Choi' }
+    { native: '蔡', latin: 'Choi' },
+    { native: '徐', latin: 'Tsui' },
+    { native: '潘', latin: 'Poon' },
+    { native: '蘇', latin: 'So' },
+    { native: '鍾', latin: 'Chung' },
+    { native: '鄧', latin: 'Tang' },
+    { native: '曾', latin: 'Tsang' },
+    { native: '盧', latin: 'Lo' },
+    { native: '譚', latin: 'Tam' },
+    { native: '謝', latin: 'Tse' },
+    { native: '余', latin: 'Yu' },
+    { native: '袁', latin: 'Yuen' },
+    { native: '賴', latin: 'Lai' },
+    { native: '葉', latin: 'Ip' },
+    { native: '蕭', latin: 'Siu' },
+    { native: '關', latin: 'Kwan' },
+    { native: '高', latin: 'Ko' },
+    { native: '彭', latin: 'Pang' },
+    { native: '莫', latin: 'Mok' },
+    { native: '方', latin: 'Fong' },
+    { native: '孫', latin: 'Suen' },
+    { native: '杜', latin: 'To' },
+    { native: '麥', latin: 'Mak' },
+    { native: '邱', latin: 'Yau' },
+    { native: '區', latin: 'Au' },
+    { native: '廖', latin: 'Liu' },
+    { native: '沈', latin: 'Sham' },
+    { native: '陸', latin: 'Luk' },
+    { native: '程', latin: 'Ching' }
   ],
   phonePrefixes: {
     HKI: ['5', '6', '9'],
@@ -197,14 +264,14 @@ export const region = {
 
   getJitter (scope, stage) {
     if (scope === 'region') {
-      return 0.0018
+      return 0.006
     }
 
-    return stage === 'strict' ? 0.0012 : 0.0024
+    return stage === 'strict' ? 0.0045 : 0.007
   },
 
-  preferExactSeed ({ scope, stage, attempt, seedCount }) {
-    return scope === 'subregion' && stage === 'strict' && attempt < seedCount
+  preferExactSeed ({ scope, stage, retry, attempt, seedCount }) {
+    return scope === 'subregion' && stage === 'relaxed' && retry >= 1 && attempt < seedCount
   },
 
   buildFullName (person, native) {

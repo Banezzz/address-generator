@@ -1,5 +1,6 @@
 import { getRegionConfig, resolveSubregion } from '../config/regions.js'
 import { hasRegion } from '../regions/index.js'
+import { getExcludedSubregionsForRegion } from '../server/seenCookie.js'
 import { generateAddress } from './address.js'
 import { buildEmailEntry } from './email.js'
 import { GenerateError } from './address/errors.js'
@@ -9,19 +10,25 @@ export function readGenerateOptions (url) {
   const regionId = url.searchParams.get('region') || ''
   const subregionId = url.searchParams.get('subregion') || ''
   const forceRefresh = url.searchParams.has('refresh')
-  const excludeName = url.searchParams.get('excludeName') || ''
+  const excludeNames = url.searchParams
+    .getAll('excludeName')
+    .flatMap(value => value.split('||'))
+    .map(value => value.trim())
+    .filter(Boolean)
+    .slice(0, 24)
   const excludeAddresses = url.searchParams
     .getAll('exclude')
     .flatMap(value => value.split('||'))
     .map(value => value.trim())
     .filter(Boolean)
-    .slice(0, 12)
+    .slice(0, 32)
 
   return {
     regionId,
     subregionId,
     forceRefresh,
-    excludeName,
+    excludeName: excludeNames[0] || '',
+    excludeNames,
     excludeAddresses
   }
 }
@@ -36,6 +43,8 @@ export async function buildGeneratedResult ({
   forceRefresh = false,
   excludeAddresses = [],
   excludeName = '',
+  excludeNames = [],
+  seenState = null,
   logger = console
 }) {
   if (regionId && !hasRegion(regionId)) {
@@ -44,7 +53,12 @@ export async function buildGeneratedResult ({
 
   const resolvedRegionId = regionId || 'US'
   const regionConfig = getRegionConfig(resolvedRegionId)
-  const resolvedSubregionId = resolveSubregion(regionConfig.id, subregionId)
+  const excludedSubregions = subregionId
+    ? []
+    : getExcludedSubregionsForRegion(seenState, regionConfig.id)
+  const resolvedSubregionId = resolveSubregion(regionConfig.id, subregionId, {
+    excludedSubregions
+  })
   const address = await generateAddress({
     fetchFn,
     regionId: regionConfig.id,
@@ -54,12 +68,17 @@ export async function buildGeneratedResult ({
     ctx,
     forceRefresh,
     excludeAddresses,
+    excludedAddressHashes: seenState?.addressHashes || [],
+    excludedStreetHashes: seenState?.streetHashes || [],
     logger
   })
   const profile = buildProfile({
     regionId: regionConfig.id,
     subregionId: resolvedSubregionId,
-    excludeName
+    excludeName,
+    excludeNames,
+    excludedNameHashes: seenState?.nameHashes || [],
+    excludedNamePartHashes: seenState?.namePartHashes || []
   })
   const emailEntry = buildEmailEntry(profile, regionConfig)
 

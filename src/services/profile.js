@@ -1,13 +1,28 @@
 import { getRegion } from '../regions/index.js'
 import { defaultRandom, randomIndex, stripDiacritics } from './formatters.js'
+import { hashSeenValue, normalizeSeenText } from './seenHash.js'
 
-export function buildProfile ({ regionId, subregionId, excludeName = '', randomFn = defaultRandom }) {
+export function buildProfile ({
+  regionId,
+  subregionId,
+  excludeName = '',
+  excludeNames = [],
+  excludedNameHashes = [],
+  excludedNamePartHashes = [],
+  randomFn = defaultRandom
+}) {
   const region = getRegion(regionId)
   if (!region) {
     throw new Error(`Unknown region: ${regionId}`)
   }
 
-  const person = pickPerson(region, { excludeName, randomFn })
+  const person = pickPerson(region, {
+    excludeName,
+    excludeNames,
+    excludedNameHashes,
+    excludedNamePartHashes,
+    randomFn
+  })
   const phoneDetails = region.buildPhone(subregionId)
   const callingCode = phoneDetails.callingCode || (phoneDetails.phone.match(/^\+\d+/)?.[0] || '')
   const phoneNational = phoneDetails.national || phoneDetails.phone.replace(callingCode, '').replace(/\D+/g, '')
@@ -31,11 +46,23 @@ export function buildProfile ({ regionId, subregionId, excludeName = '', randomF
   }
 }
 
-function pickPerson (region, { excludeName = '', randomFn = defaultRandom } = {}) {
-  const normalizedExclude = String(excludeName || '').trim().toLowerCase()
+function pickPerson (region, {
+  excludeName = '',
+  excludeNames = [],
+  excludedNameHashes = [],
+  excludedNamePartHashes = [],
+  randomFn = defaultRandom
+} = {}) {
+  const exclusion = buildExclusionSets({
+    excludeName,
+    excludeNames,
+    excludedNameHashes,
+    excludedNamePartHashes
+  })
 
   if (region.givenNames?.length && region.familyNames?.length) {
-    for (let attempt = 0; attempt < 8; attempt += 1) {
+    let fallbackPerson = null
+    for (let attempt = 0; attempt < 24; attempt += 1) {
       const given = region.givenNames[randomIndex(region.givenNames.length, randomFn)]
       const family = region.familyNames[randomIndex(region.familyNames.length, randomFn)]
       const person = {
@@ -48,9 +75,20 @@ function pickPerson (region, { excludeName = '', randomFn = defaultRandom } = {}
         gender: given.gender
       }
 
-      if (!normalizedExclude || !matchesExcludedName(region, person, normalizedExclude)) {
-        return person
+      if (matchesExcludedFullName(region, person, exclusion)) {
+        continue
       }
+
+      fallbackPerson = fallbackPerson || person
+      if (attempt < 14 && matchesExcludedPart(person, exclusion)) {
+        continue
+      }
+
+      return person
+    }
+
+    if (fallbackPerson) {
+      return fallbackPerson
     }
   }
 
@@ -59,9 +97,9 @@ function pickPerson (region, { excludeName = '', randomFn = defaultRandom } = {}
     throw new Error(`No name bucket configured for region ${region.id}`)
   }
 
-  for (let attempt = 0; attempt < 6; attempt += 1) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
     const person = bucket[randomIndex(bucket.length, randomFn)]
-    if (!normalizedExclude || !matchesExcludedName(region, person, normalizedExclude)) {
+    if (!matchesExcludedFullName(region, person, exclusion)) {
       return person
     }
   }
@@ -69,8 +107,68 @@ function pickPerson (region, { excludeName = '', randomFn = defaultRandom } = {}
   return bucket[randomIndex(bucket.length, randomFn)]
 }
 
-function matchesExcludedName (region, person, normalizedExclude) {
-  const fullLatin = region.buildFullName(person, false).trim().toLowerCase()
-  const fullNative = region.buildFullName(person, true).trim().toLowerCase()
-  return fullLatin === normalizedExclude || fullNative === normalizedExclude
+function buildExclusionSets ({
+  excludeName = '',
+  excludeNames = [],
+  excludedNameHashes = [],
+  excludedNamePartHashes = []
+}) {
+  const rawNames = [excludeName, ...(Array.isArray(excludeNames) ? excludeNames : [])]
+    .map(normalizeSeenText)
+    .filter(Boolean)
+
+  const fullTexts = new Set(rawNames)
+  const fullHashes = new Set((excludedNameHashes || []).filter(Boolean))
+  for (const name of rawNames) {
+    const hash = hashSeenValue(name)
+    if (hash) {
+      fullHashes.add(hash)
+    }
+  }
+
+  const partHashes = new Set((excludedNamePartHashes || []).slice(0, 16).filter(Boolean))
+  for (const name of rawNames.slice(0, 4)) {
+    for (const token of name.split(/\s+/)) {
+      if (token.length >= 2) {
+        const tokenHash = hashSeenValue(token)
+        if (tokenHash) {
+          partHashes.add(tokenHash)
+        }
+      }
+    }
+  }
+
+  return { fullTexts, fullHashes, partHashes }
+}
+
+function matchesExcludedFullName (region, person, exclusion) {
+  if (!exclusion.fullTexts.size && !exclusion.fullHashes.size) {
+    return false
+  }
+
+  const fullLatin = normalizeSeenText(region.buildFullName(person, false))
+  const fullNative = normalizeSeenText(region.buildFullName(person, true))
+
+  return [fullLatin, fullNative].some(value => {
+    if (!value) {
+      return false
+    }
+    return exclusion.fullTexts.has(value) || exclusion.fullHashes.has(hashSeenValue(value))
+  })
+}
+
+function matchesExcludedPart (person, exclusion) {
+  if (!exclusion.partHashes.size) {
+    return false
+  }
+
+  return [
+    person.latinGiven,
+    person.latinFamily,
+    person.nativeGiven,
+    person.nativeFamily
+  ].some(value => {
+    const hash = hashSeenValue(value)
+    return Boolean(hash && exclusion.partHashes.has(hash))
+  })
 }

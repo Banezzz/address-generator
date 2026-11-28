@@ -1,10 +1,12 @@
 import { defaultRandom, randomIndex } from '../formatters.js'
+import { extractStreetSignature, hashSeenValue } from '../seenHash.js'
 
 const CACHE_VERSION = 2
 const CACHE_TTL_SECONDS = 7 * 24 * 60 * 60
 const CACHE_TTL_MS = CACHE_TTL_SECONDS * 1000
-const MAX_HITS = 24
-const WARM_POOL_TARGET = 10
+const MAX_HITS = 72
+const WARM_POOL_TARGET = 48
+const ROTATION_INTERVAL_MS = 20 * 60 * 1000
 const memoryCache = new Map()
 
 export function normalizeAddressKey (value) {
@@ -50,22 +52,51 @@ export async function writeCachedHit (env, regionId, subregionId, address) {
   return next
 }
 
-export function filterExcludedHits (hits, excludedAddresses = []) {
-  if (!Array.isArray(excludedAddresses) || excludedAddresses.length === 0) {
+export function filterExcludedHits (hits, excludedAddresses = [], excludedAddressHashes = []) {
+  const hasAddressFilters = Array.isArray(excludedAddresses) && excludedAddresses.length > 0
+  const hasHashFilters = Array.isArray(excludedAddressHashes) && excludedAddressHashes.length > 0
+  if (!hasAddressFilters && !hasHashFilters) {
     return hits
   }
 
-  const excluded = new Set(excludedAddresses.map(normalizeAddressKey).filter(Boolean))
-  if (excluded.size === 0) {
+  const excludedKeys = new Set((excludedAddresses || []).map(normalizeAddressKey).filter(Boolean))
+  const excludedHashes = new Set((excludedAddressHashes || []).filter(Boolean))
+  if (excludedKeys.size === 0 && excludedHashes.size === 0) {
     return hits
   }
 
-  return hits.filter(hit => !excluded.has(normalizeAddressKey(hit?.address?.fullAddress)))
+  return hits.filter(hit => {
+    const key = normalizeAddressKey(hit?.address?.fullAddress)
+    if (!key) {
+      return false
+    }
+    if (excludedKeys.has(key)) {
+      return false
+    }
+    if (excludedHashes.size > 0 && excludedHashes.has(hashSeenValue(key))) {
+      return false
+    }
+    return true
+  })
 }
 
-export function pickCachedHit (hits, randomFn = defaultRandom) {
+export function pickCachedHit (hits, randomFn = defaultRandom, excludedStreetHashes = []) {
   if (!hits.length) {
     return null
+  }
+
+  if (Array.isArray(excludedStreetHashes) && excludedStreetHashes.length > 0) {
+    const seenStreets = new Set(excludedStreetHashes.filter(Boolean))
+    if (seenStreets.size > 0) {
+      const freshStreetHits = hits.filter(hit => {
+        const sig = extractStreetSignature(hit?.address?.regionId, hit?.address)
+        const sigHash = hashSeenValue(sig)
+        return !sigHash || !seenStreets.has(sigHash)
+      })
+      if (freshStreetHits.length > 0) {
+        return freshStreetHits[randomIndex(freshStreetHits.length, randomFn)]
+      }
+    }
   }
 
   return hits[randomIndex(hits.length, randomFn)]
@@ -75,8 +106,18 @@ export function shouldServeCachedResult (hits, forceRefresh) {
   return !forceRefresh && hits.length > 0
 }
 
-export function shouldWarmCacheInBackground (hits, forceRefresh) {
-  return !forceRefresh && hits.length > 0 && hits.length < WARM_POOL_TARGET
+export function shouldWarmCacheInBackground (hits, forceRefresh, randomFn = defaultRandom) {
+  if (forceRefresh || !hits.length) {
+    return false
+  }
+
+  if (hits.length < WARM_POOL_TARGET) {
+    return true
+  }
+
+  const newestStoredAt = hits[0]?.storedAt
+  const expiredRotation = Boolean(newestStoredAt && Date.now() - newestStoredAt > ROTATION_INTERVAL_MS)
+  return expiredRotation || randomFn() < 0.15
 }
 
 export function isValidCachedHit (hit, regionId, subregionId) {

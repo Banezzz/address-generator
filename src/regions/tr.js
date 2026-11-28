@@ -48,7 +48,10 @@ export const region = {
       { lat: 41.0234, lng: 29.0153 },
       { lat: 40.9923, lng: 29.1244 },
       { lat: 41.0186, lng: 28.9498 },
-      { lat: 40.9808, lng: 28.8722 }
+      { lat: 40.9808, lng: 28.8722 },
+      { lat: 41.0518, lng: 28.9885 },
+      { lat: 40.9669, lng: 29.0642 },
+      { lat: 41.0082, lng: 28.9784 }
     ],
     ANKARA: [
       { lat: 39.9208, lng: 32.8541 },
@@ -56,7 +59,11 @@ export const region = {
       { lat: 39.9228, lng: 32.8235 },
       { lat: 39.9636, lng: 32.8114 },
       { lat: 39.9857, lng: 32.8655 },
-      { lat: 39.9032, lng: 32.8622 }
+      { lat: 39.9032, lng: 32.8622 },
+      { lat: 39.9396, lng: 32.8597 },
+      { lat: 39.8926, lng: 32.8129 },
+      { lat: 39.9519, lng: 32.8384 },
+      { lat: 39.9144, lng: 32.8473 }
     ],
     IZMIR: [
       { lat: 38.4192, lng: 27.1287 },
@@ -64,7 +71,11 @@ export const region = {
       { lat: 38.4602, lng: 27.1145 },
       { lat: 38.4622, lng: 27.2162 },
       { lat: 38.3969, lng: 27.0844 },
-      { lat: 38.4557, lng: 27.0942 }
+      { lat: 38.4557, lng: 27.0942 },
+      { lat: 38.4326, lng: 27.1429 },
+      { lat: 38.4071, lng: 27.1156 },
+      { lat: 38.4498, lng: 27.1812 },
+      { lat: 38.4237, lng: 27.1428 }
     ],
     ANTALYA: [
       { lat: 36.8841, lng: 30.7056 },
@@ -72,7 +83,11 @@ export const region = {
       { lat: 36.8545, lng: 30.785 },
       { lat: 36.9355, lng: 30.6928 },
       { lat: 36.8832, lng: 30.7042 },
-      { lat: 36.8555, lng: 30.751 }
+      { lat: 36.8555, lng: 30.751 },
+      { lat: 36.8969, lng: 30.7133 },
+      { lat: 36.8794, lng: 30.6591 },
+      { lat: 36.8602, lng: 30.7289 },
+      { lat: 36.9081, lng: 30.6956 }
     ],
     BURSA: [
       { lat: 40.1885, lng: 29.061 },
@@ -80,7 +95,11 @@ export const region = {
       { lat: 40.1842, lng: 29.1045 },
       { lat: 40.2005, lng: 29.0225 },
       { lat: 40.2286, lng: 28.8422 },
-      { lat: 40.2189, lng: 28.9854 }
+      { lat: 40.2189, lng: 28.9854 },
+      { lat: 40.1932, lng: 29.0601 },
+      { lat: 40.2116, lng: 29.0184 },
+      { lat: 40.1835, lng: 29.0488 },
+      { lat: 40.2041, lng: 28.9472 }
     ]
   },
   givenNames: [
@@ -96,6 +115,18 @@ export const region = {
     { native: 'Mert', latin: 'Mert', gender: 'Male' },
     { native: 'Ömer', latin: 'Omer', gender: 'Male' },
     { native: 'Çağlar', latin: 'Caglar', gender: 'Male' },
+    { native: 'Efe', latin: 'Efe', gender: 'Male' },
+    { native: 'Yusuf', latin: 'Yusuf', gender: 'Male' },
+    { native: 'İbrahim', latin: 'Ibrahim', gender: 'Male' },
+    { native: 'Murat', latin: 'Murat', gender: 'Male' },
+    { native: 'Onur', latin: 'Onur', gender: 'Male' },
+    { native: 'Serkan', latin: 'Serkan', gender: 'Male' },
+    { native: 'Tarık', latin: 'Tarik', gender: 'Male' },
+    { native: 'Umut', latin: 'Umut', gender: 'Male' },
+    { native: 'Hakan', latin: 'Hakan', gender: 'Male' },
+    { native: 'Sinan', latin: 'Sinan', gender: 'Male' },
+    { native: 'Barış', latin: 'Baris', gender: 'Male' },
+    { native: 'Alper', latin: 'Alper', gender: 'Male' },
     { native: 'Ayşe', latin: 'Ayse', gender: 'Female' },
     { native: 'Zeynep', latin: 'Zeynep', gender: 'Female' },
     { native: 'Elif', latin: 'Elif', gender: 'Female' },
@@ -107,7 +138,19 @@ export const region = {
     { native: 'Merve', latin: 'Merve', gender: 'Female' },
     { native: 'Büşra', latin: 'Busra', gender: 'Female' },
     { native: 'Aslı', latin: 'Asli', gender: 'Female' },
-    { native: 'Yağmur', latin: 'Yagmur', gender: 'Female' }
+    { native: 'Yağmur', latin: 'Yagmur', gender: 'Female' },
+    { native: 'Seda', latin: 'Seda', gender: 'Female' },
+    { native: 'Dilara', latin: 'Dilara', gender: 'Female' },
+    { native: 'Melis', latin: 'Melis', gender: 'Female' },
+    { native: 'Gülşah', latin: 'Gulsah', gender: 'Female' },
+    { native: 'Pınar', latin: 'Pinar', gender: 'Female' },
+    { native: 'Özge', latin: 'Ozge', gender: 'Female' },
+    { native: 'Hande', latin: 'Hande', gender: 'Female' },
+    { native: 'Ceren', latin: 'Ceren', gender: 'Female' },
+    { native: 'Eylül', latin: 'Eylul', gender: 'Female' },
+    { native: 'Nehir', latin: 'Nehir', gender: 'Female' },
+    { native: 'Beril', latin: 'Beril', gender: 'Female' },
+    { native: 'Tuğçe', latin: 'Tugce', gender: 'Female' }
   ],
   familyNames: [
     { native: 'Yılmaz', latin: 'Yilmaz' },
@@ -133,7 +176,31 @@ export const region = {
     { native: 'Polat', latin: 'Polat' },
     { native: 'Aksoy', latin: 'Aksoy' },
     { native: 'Tekin', latin: 'Tekin' },
-    { native: 'Güneş', latin: 'Gunes' }
+    { native: 'Güneş', latin: 'Gunes' },
+    { native: 'Koçak', latin: 'Kocak' },
+    { native: 'Karahan', latin: 'Karahan' },
+    { native: 'Turan', latin: 'Turan' },
+    { native: 'Erdoğan', latin: 'Erdogan' },
+    { native: 'Güler', latin: 'Guler' },
+    { native: 'Kaplan', latin: 'Kaplan' },
+    { native: 'Bulut', latin: 'Bulut' },
+    { native: 'Korkmaz', latin: 'Korkmaz' },
+    { native: 'Yalçın', latin: 'Yalcin' },
+    { native: 'Avcı', latin: 'Avci' },
+    { native: 'Aktaş', latin: 'Aktas' },
+    { native: 'Taş', latin: 'Tas' },
+    { native: 'Keskin', latin: 'Keskin' },
+    { native: 'Ünal', latin: 'Unal' },
+    { native: 'Sarı', latin: 'Sari' },
+    { native: 'Ateş', latin: 'Ates' },
+    { native: 'Soylu', latin: 'Soylu' },
+    { native: 'Karaca', latin: 'Karaca' },
+    { native: 'Eren', latin: 'Eren' },
+    { native: 'Bilgin', latin: 'Bilgin' },
+    { native: 'Özer', latin: 'Ozer' },
+    { native: 'Tunç', latin: 'Tunc' },
+    { native: 'Uçar', latin: 'Ucar' },
+    { native: 'Altın', latin: 'Altin' }
   ],
   phonePrefixes: {
     ISTANBUL: ['530', '532', '533', '535', '542', '553'],

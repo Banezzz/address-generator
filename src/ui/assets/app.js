@@ -2,9 +2,10 @@ export function getClientScript () {
   return String.raw`
 const SAVED_ADDRESSES_KEY = 'saved-addresses-v2';
 const LIVE_INBOX_KEY = 'live-temp-inbox-v2';
-const SEEN_HISTORY_KEY = 'seen-history-v1';
+const SEEN_HISTORY_KEY = 'seen-history-v2';
 const THEME_KEY = 'addygen-theme';
-const MAX_SEEN_PER_BUCKET = 10;
+const MAX_SEEN_PER_BUCKET = 36;
+const MAX_SEEN_NAMES = 24;
 
 const payload = readPayload();
 const regionConfigMap = Object.fromEntries((payload.regionConfigs || []).map(function (region) {
@@ -94,11 +95,14 @@ function recordInitialHistory() {
   if (payload.address && payload.address.fullAddress && payload.regionId) {
     recordSeenAddress(payload.regionId, payload.subregionId, payload.address.fullAddress);
   }
+  if (payload.profile && payload.regionId) {
+    recordSeenName(payload.regionId, payload.profile.fullNameLatin || payload.profile.fullNameNative || '');
+  }
 }
 
 function getSeenStore() {
   try {
-    var raw = sessionStorage.getItem(SEEN_HISTORY_KEY);
+    var raw = localStorage.getItem(SEEN_HISTORY_KEY);
     return raw ? JSON.parse(raw) : {};
   } catch (error) {
     return {};
@@ -107,15 +111,16 @@ function getSeenStore() {
 
 function setSeenStore(store) {
   try {
-    sessionStorage.setItem(SEEN_HISTORY_KEY, JSON.stringify(store));
+    localStorage.setItem(SEEN_HISTORY_KEY, JSON.stringify(store));
   } catch (error) {}
 }
 
-function pushToBucket(store, key, fullAddress) {
+function pushToBucket(store, key, value, limit) {
+  var maxItems = limit || MAX_SEEN_PER_BUCKET;
   var list = Array.isArray(store[key]) ? store[key] : [];
-  var next = [fullAddress].concat(list.filter(function (item) {
-    return item !== fullAddress;
-  })).slice(0, MAX_SEEN_PER_BUCKET);
+  var next = [value].concat(list.filter(function (item) {
+    return item !== value;
+  })).slice(0, maxItems);
   store[key] = next;
 }
 
@@ -126,15 +131,31 @@ function recordSeenAddress(regionId, subregionId, fullAddress) {
 
   var store = getSeenStore();
   if (subregionId) {
-    pushToBucket(store, regionId + ':' + subregionId, fullAddress);
+    pushToBucket(store, regionId + ':' + subregionId, fullAddress, MAX_SEEN_PER_BUCKET);
   }
-  pushToBucket(store, regionId + ':any', fullAddress);
+  pushToBucket(store, regionId + ':any', fullAddress, MAX_SEEN_PER_BUCKET);
   setSeenStore(store);
 }
 
 function getSeenAddresses(regionId, subregionId) {
   var store = getSeenStore();
   var key = regionId + ':' + (subregionId || 'any');
+  return Array.isArray(store[key]) ? store[key] : [];
+}
+
+function recordSeenName(regionId, fullName) {
+  if (!regionId || !fullName) {
+    return;
+  }
+
+  var store = getSeenStore();
+  pushToBucket(store, 'names:' + regionId, fullName, MAX_SEEN_NAMES);
+  setSeenStore(store);
+}
+
+function getSeenNames(regionId) {
+  var store = getSeenStore();
+  var key = 'names:' + (regionId || 'US');
   return Array.isArray(store[key]) ? store[key] : [];
 }
 
@@ -634,13 +655,17 @@ async function generateCurrent(forceRefresh) {
       query.set('refresh', '1');
     }
 
-    var seen = getSeenAddresses(selection.regionId || 'US', selection.subregionId);
+    var seen = getSeenAddresses(selection.regionId || 'US', selection.subregionId).slice(0, 16);
     seen.forEach(function (addr) {
       query.append('exclude', addr);
     });
-    if (state.lastFullName) {
-      query.set('excludeName', state.lastFullName);
+    var seenNames = getSeenNames(selection.regionId || 'US').slice(0, 10);
+    if (state.lastFullName && seenNames.indexOf(state.lastFullName) === -1) {
+      seenNames.unshift(state.lastFullName);
     }
+    seenNames.slice(0, 10).forEach(function (name) {
+      query.append('excludeName', name);
+    });
 
     var data = await fetchJson('/api/generate?' + query.toString(), {
       signal: controller ? controller.signal : undefined
@@ -698,6 +723,9 @@ function applyGeneratedResult(data, requestedSubregion) {
 
   if (data.address && data.address.fullAddress) {
     recordSeenAddress(data.regionId, data.subregionId, data.address.fullAddress);
+  }
+  if (data.profile && data.regionId) {
+    recordSeenName(data.regionId, data.profile.fullNameLatin || data.profile.fullNameNative || '');
   }
 
   var payloadNode = document.getElementById('appPayload');

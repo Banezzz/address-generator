@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleRequest } from '../src/index.js'
-import { isValidCachedHit, resetAddressCacheForTests, writeCachedHit } from '../src/services/address/addressCache.js'
+import { isValidCachedHit, pickCachedHit, resetAddressCacheForTests, writeCachedHit } from '../src/services/address/addressCache.js'
 import { classifyGenerateFailure } from '../src/services/address/errors.js'
 import { HttpError } from '../src/services/httpClient.js'
 import { resetRateLimitForTests } from '../src/server/rateLimit.js'
 import { buildProfile } from '../src/services/profile.js'
+import { extractStreetSignature, hashSeenValue } from '../src/services/seenHash.js'
 
 const CA_NOMINATIM = {
   lat: '37.7749',
@@ -260,5 +261,143 @@ describe('generate cache and error classification', () => {
     )
     expect(pageBlocked.status).toBe(429)
     expect(await pageBlocked.text()).toContain('请求太频繁')
+  })
+
+  it('avoids repeating addresses and name components across SSR and API ag_seen cookie requests', async () => {
+    const dePayloads = [
+      {
+        lat: '39.7391',
+        lon: '-75.5398',
+        display_name: '100 Market St, Wilmington, Delaware, United States',
+        address: {
+          country_code: 'us',
+          country: 'United States',
+          state: 'Delaware',
+          city: 'Wilmington',
+          road: 'Market St',
+          house_number: '100',
+          postcode: '19801'
+        }
+      },
+      {
+        lat: '39.1582',
+        lon: '-75.5244',
+        display_name: '250 Loockerman St, Dover, Delaware, United States',
+        address: {
+          country_code: 'us',
+          country: 'United States',
+          state: 'Delaware',
+          city: 'Dover',
+          road: 'Loockerman St',
+          house_number: '250',
+          postcode: '19901'
+        }
+      },
+      {
+        lat: '38.7209',
+        lon: '-75.0760',
+        display_name: '42 Rehoboth Ave, Rehoboth Beach, Delaware, United States',
+        address: {
+          country_code: 'us',
+          country: 'United States',
+          state: 'Delaware',
+          city: 'Rehoboth Beach',
+          road: 'Rehoboth Ave',
+          house_number: '42',
+          postcode: '19971'
+        }
+      }
+    ]
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(dePayloads[0]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(dePayloads[1]), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(dePayloads[2]), { status: 200 }))
+
+    const readSsrPayload = async response => {
+      const html = await response.text()
+      const match = html.match(/<script id="appPayload" type="application\/json">([\s\S]*?)<\/script>/)
+      return JSON.parse(match[1])
+    }
+
+    const first = await handleRequest(
+      new Request('https://example.com/?region=US_TAX_FREE&subregion=DE'),
+      { fetchFn }
+    )
+    const firstCookieHeader = first.headers.get('set-cookie') || ''
+    expect(first.status).toBe(200)
+    expect(firstCookieHeader).toContain('ag_seen=v1.')
+    expect(firstCookieHeader).toContain('HttpOnly')
+    expect(firstCookieHeader).toContain('SameSite=Lax')
+    expect(firstCookieHeader).toContain('Secure')
+
+    const firstData = await readSsrPayload(first)
+    const firstCookiePair = firstCookieHeader.split(';')[0]
+
+    const second = await handleRequest(
+      new Request('https://example.com/?region=US_TAX_FREE&subregion=DE', {
+        headers: { Cookie: firstCookiePair }
+      }),
+      { fetchFn }
+    )
+    const secondCookiePair = (second.headers.get('set-cookie') || '').split(';')[0]
+    const secondData = await readSsrPayload(second)
+    expect(second.status).toBe(200)
+    expect(secondData.address.fullAddress).not.toBe(firstData.address.fullAddress)
+    expect(secondData.profile.givenNameLatin).not.toBe(firstData.profile.givenNameLatin)
+    expect(secondData.profile.familyNameLatin).not.toBe(firstData.profile.familyNameLatin)
+
+    const third = await handleRequest(
+      new Request('https://example.com/api/generate?region=US_TAX_FREE&subregion=DE', {
+        headers: { Cookie: secondCookiePair }
+      }),
+      { fetchFn }
+    )
+    const thirdData = await third.json()
+    expect(third.status).toBe(200)
+    expect(thirdData.address.fullAddress).not.toBe(firstData.address.fullAddress)
+    expect(thirdData.address.fullAddress).not.toBe(secondData.address.fullAddress)
+    expect([firstData.profile.fullNameLatin, secondData.profile.fullNameLatin]).not.toContain(thirdData.profile.fullNameLatin)
+    expect(fetchFn).toHaveBeenCalledTimes(3)
+  })
+
+  it('prefers unseen streets when picking from cached hits', () => {
+    const seenHitA = {
+      lat: 39.739,
+      lng: -75.539,
+      address: {
+        regionId: 'US_TAX_FREE',
+        street: '100 Market St',
+        city: 'Wilmington',
+        fullAddress: '100 Market St, Wilmington, DE 19801, United States'
+      }
+    }
+    const seenHitB = {
+      lat: 39.740,
+      lng: -75.540,
+      address: {
+        regionId: 'US_TAX_FREE',
+        street: '102 Market St',
+        city: 'Wilmington',
+        fullAddress: '102 Market St, Wilmington, DE 19801, United States'
+      }
+    }
+    const freshStreetHit = {
+      lat: 39.683,
+      lng: -75.749,
+      address: {
+        regionId: 'US_TAX_FREE',
+        street: '200 Main St',
+        city: 'Newark',
+        fullAddress: '200 Main St, Newark, DE 19711, United States'
+      }
+    }
+    const excludedStreetHash = hashSeenValue(extractStreetSignature('US_TAX_FREE', seenHitA.address))
+    const picked = pickCachedHit(
+      [seenHitA, seenHitB, freshStreetHit],
+      () => 0,
+      [excludedStreetHash]
+    )
+
+    expect(picked.address.fullAddress).toBe(freshStreetHit.address.fullAddress)
   })
 })
