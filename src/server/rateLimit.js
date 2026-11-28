@@ -1,18 +1,35 @@
 const WINDOW_MS = 60_000
 const DEFAULT_LIMIT = 24
+const DEFAULT_KV_THRESHOLD = 12
+const ISOLATE_ID = createIsolateId()
 const memoryHits = new Map()
 
 export async function consumeGenerateRateLimit (env, ip, {
   limit = DEFAULT_LIMIT,
+  kvThreshold = Math.min(DEFAULT_KV_THRESHOLD, Math.max(1, Math.floor(limit / 2))),
+  bucket = 'gen',
   now = Date.now()
 } = {}) {
-  const key = `rl:${ip || 'local'}`
+  const safeBucket = String(bucket || 'gen').trim() || 'gen'
+  const key = `rl:${safeBucket}:${ip || 'local'}`
   const memory = consumeMemory(key, now, limit)
   if (!memory.allowed) {
-    return memory
+    return {
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 60
+    }
   }
 
-  const kvCount = await incrementKv(env, key, now)
+  if (memory.stamps.length <= kvThreshold) {
+    return {
+      allowed: true,
+      remaining: memory.remaining,
+      retryAfterSeconds: 60
+    }
+  }
+
+  const kvCount = await syncKvStamps(env, key, memory.stamps, now)
   if (typeof kvCount === 'number' && kvCount > limit) {
     return {
       allowed: false,
@@ -21,7 +38,15 @@ export async function consumeGenerateRateLimit (env, ip, {
     }
   }
 
-  return memory
+  const effectiveCount = typeof kvCount === 'number'
+    ? Math.max(memory.stamps.length, kvCount)
+    : memory.stamps.length
+
+  return {
+    allowed: true,
+    remaining: Math.max(0, limit - effectiveCount),
+    retryAfterSeconds: 60
+  }
 }
 
 export function resetRateLimitForTests () {
@@ -35,24 +60,58 @@ function consumeMemory (key, now, limit) {
 
   return {
     allowed: stamps.length <= limit,
+    stamps,
     remaining: Math.max(0, limit - stamps.length),
     retryAfterSeconds: 60
   }
 }
 
-async function incrementKv (env, key, now) {
+async function syncKvStamps (env, key, localStamps, now) {
   if (!env?.ADDRESS_CACHE?.get || !env?.ADDRESS_CACHE?.put) {
     return null
   }
 
   try {
     const raw = await env.ADDRESS_CACHE.get(key, 'json')
-    const stamps = (Array.isArray(raw) ? raw : [])
-      .filter(stamp => Number.isFinite(stamp) && now - stamp < WINDOW_MS)
-    stamps.push(now)
-    await env.ADDRESS_CACHE.put(key, JSON.stringify(stamps), { expirationTtl: 60 })
-    return stamps.length
+    const byIsolate = normalizeKvBuckets(raw)
+    byIsolate[ISOLATE_ID] = localStamps
+
+    let total = 0
+    const nextBuckets = {}
+    for (const [bucketId, stamps] of Object.entries(byIsolate)) {
+      if (!Array.isArray(stamps)) {
+        continue
+      }
+      const fresh = stamps.filter(stamp => Number.isFinite(stamp) && now - stamp < WINDOW_MS)
+      if (fresh.length > 0) {
+        nextBuckets[bucketId] = fresh
+        total += fresh.length
+      }
+    }
+
+    await env.ADDRESS_CACHE.put(key, JSON.stringify(nextBuckets), { expirationTtl: 60 })
+    return total
   } catch {
     return null
   }
+}
+
+function normalizeKvBuckets (raw) {
+  if (Array.isArray(raw)) {
+    return { legacy: raw }
+  }
+
+  if (raw && typeof raw === 'object') {
+    return { ...raw }
+  }
+
+  return {}
+}
+
+function createIsolateId () {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().slice(0, 8)
+  }
+
+  return Math.random().toString(36).slice(2, 10)
 }
