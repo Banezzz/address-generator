@@ -12,6 +12,8 @@ export const region = {
   id: 'SG',
   label: 'Singapore',
   nativeLabel: '新加坡',
+  shortLabel: 'Singapore',
+  flag: '🇸🇬',
   countryCode: 'sg',
   languageHeader: 'en-SG,zh-Hans;q=0.8',
   subregionLabel: 'Area',

@@ -10,6 +10,7 @@ import {
   VN_AREAS,
   KR_AREAS,
   IN_AREAS,
+  TR_AREAS,
   REGION_CONFIGS,
   REGION_MAP,
   US_STATE_MAP,
@@ -73,14 +74,18 @@ describe('Region configs', () => {
     expect(KR_AREAS).toHaveLength(4)
   })
 
-  it('IN_AREAS should have 4 areas', () => {
-    expect(IN_AREAS).toHaveLength(4)
+  it('IN_AREAS should have 6 areas', () => {
+    expect(IN_AREAS).toHaveLength(6)
+  })
+
+  it('TR_AREAS should have 5 areas', () => {
+    expect(TR_AREAS).toHaveLength(5)
   })
 })
 
 describe('REGION_CONFIGS', () => {
-  it('should have 10 regions', () => {
-    expect(REGION_CONFIGS).toHaveLength(10)
+  it('should have 11 regions', () => {
+    expect(REGION_CONFIGS).toHaveLength(11)
   })
 
   it('should have required properties', () => {
@@ -88,15 +93,17 @@ describe('REGION_CONFIGS', () => {
       expect(config).toHaveProperty('id')
       expect(config).toHaveProperty('label')
       expect(config).toHaveProperty('nativeLabel')
+      expect(config).toHaveProperty('shortLabel')
+      expect(config).toHaveProperty('flag')
       expect(config).toHaveProperty('countryCode')
     }
   })
 })
 
 describe('REGION_MAP', () => {
-  it('should be a Map with 10 entries', () => {
+  it('should be a Map with 11 entries', () => {
     expect(REGION_MAP).toBeInstanceOf(Map)
-    expect(REGION_MAP.size).toBe(10)
+    expect(REGION_MAP.size).toBe(11)
   })
 
   it('should contain US config', () => {
@@ -132,7 +139,7 @@ describe('getRegionConfig', () => {
 describe('getRegionOptions', () => {
   it('should return all region configs', () => {
     const options = getRegionOptions()
-    expect(options).toHaveLength(10)
+    expect(options).toHaveLength(11)
   })
 })
 
@@ -167,6 +174,11 @@ describe('getSubregionOptions', () => {
   it('should return IN areas for IN', () => {
     const options = getSubregionOptions('IN')
     expect(options).toEqual(IN_AREAS)
+  })
+
+  it('should return TR areas for TR', () => {
+    const options = getSubregionOptions('TR')
+    expect(options).toEqual(TR_AREAS)
   })
 
   it('should return empty array for unknown region', () => {

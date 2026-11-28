@@ -12,6 +12,8 @@ export const region = {
   id: 'VN',
   label: 'Vietnam',
   nativeLabel: '越南',
+  shortLabel: 'Vietnam',
+  flag: '🇻🇳',
   countryCode: 'vn',
   languageHeader: 'vi,en;q=0.8',
   subregionLabel: 'Area',

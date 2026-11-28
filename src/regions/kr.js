@@ -12,6 +12,8 @@ export const region = {
   id: 'KR',
   label: 'South Korea',
   nativeLabel: '韩国',
+  shortLabel: 'South Korea',
+  flag: '🇰🇷',
   countryCode: 'kr',
   languageHeader: 'ko,en;q=0.8',
   subregionLabel: 'Area',

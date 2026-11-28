@@ -17,6 +17,8 @@ export const region = {
   id: 'HK',
   label: 'Hong Kong',
   nativeLabel: '香港',
+  shortLabel: 'Hong Kong',
+  flag: '🇭🇰',
   countryCode: 'hk',
   languageHeader: 'zh-HK,en;q=0.9',
   subregionLabel: 'Zone',

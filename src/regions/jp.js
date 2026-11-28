@@ -19,6 +19,8 @@ export const region = {
   id: 'JP',
   label: 'Japan',
   nativeLabel: '日本',
+  shortLabel: 'Japan',
+  flag: '🇯🇵',
   countryCode: 'jp',
   languageHeader: 'ja,en;q=0.8',
   subregionLabel: 'Area',

@@ -64,6 +64,8 @@ export const region = {
   id: 'US',
   label: 'United States',
   nativeLabel: '美国',
+  shortLabel: 'US',
+  flag: '🇺🇸',
   countryCode: 'us',
   languageHeader: 'en-US,en;q=0.9',
   subregionLabel: 'State',

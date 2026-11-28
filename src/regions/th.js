@@ -12,6 +12,8 @@ export const region = {
   id: 'TH',
   label: 'Thailand',
   nativeLabel: '泰国',
+  shortLabel: 'Thailand',
+  flag: '🇹🇭',
   countryCode: 'th',
   languageHeader: 'th,en;q=0.8',
   subregionLabel: 'Area',

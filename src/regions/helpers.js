@@ -98,6 +98,8 @@ export function toPublicConfig (region) {
     id: region.id,
     label: region.label,
     nativeLabel: region.nativeLabel,
+    shortLabel: region.shortLabel || region.label,
+    flag: region.flag || '',
     countryCode: region.countryCode,
     languageHeader: region.languageHeader,
     subregionLabel: region.subregionLabel,

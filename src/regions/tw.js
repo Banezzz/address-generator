@@ -12,6 +12,8 @@ export const region = {
   id: 'TW',
   label: 'Taiwan',
   nativeLabel: '台湾',
+  shortLabel: 'Taiwan',
+  flag: '🇹🇼',
   countryCode: 'tw',
   languageHeader: 'zh-TW,en;q=0.8',
   subregionLabel: 'Area',
