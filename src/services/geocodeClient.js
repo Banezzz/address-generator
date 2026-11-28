@@ -5,7 +5,8 @@ const NOMINATIM_POLICY = {
   key: 'nominatim',
   maxConcurrent: 1,
   minIntervalMs: 1100,
-  maxQueueSize: 60
+  maxQueueSize: 10,
+  maxWaitMs: 9000
 }
 
 export async function reverseGeocode ({

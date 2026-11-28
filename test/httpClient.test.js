@@ -1,7 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
-import { createHttpClient } from '../src/services/httpClient.js'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { createHttpClient, getPolicyPendingCount, resetHttpPoliciesForTests } from '../src/services/httpClient.js'
 
 describe('httpClient', () => {
+  beforeEach(() => {
+    resetHttpPoliciesForTests()
+  })
+
   it('enforces real request timeouts', async () => {
     const fetchFn = vi.fn((_url, init) => {
       return new Promise((resolve, reject) => {
@@ -41,5 +45,69 @@ describe('httpClient', () => {
 
     expect(data).toEqual({ ok: true })
     expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('spaces concurrent policy requests by minIntervalMs without cross-request queues', async () => {
+    const fakeNow = 1000
+    const waits = []
+    const fetchFn = vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 200 })))
+    const client = createHttpClient({
+      fetchFn,
+      now: () => fakeNow,
+      wait: async ms => {
+        waits.push(ms)
+      }
+    })
+    const policy = {
+      key: 'nominatim',
+      maxConcurrent: 1,
+      minIntervalMs: 1100,
+      maxQueueSize: 10,
+      maxWaitMs: 9000
+    }
+
+    await Promise.all([
+      client.requestJson('https://example.com/1', { service: 'nominatim', policy }),
+      client.requestJson('https://example.com/2', { service: 'nominatim', policy }),
+      client.requestJson('https://example.com/3', { service: 'nominatim', policy })
+    ])
+
+    expect(waits).toEqual([1100, 2200])
+    expect(fetchFn).toHaveBeenCalledTimes(3)
+    expect(getPolicyPendingCount('nominatim')).toBe(0)
+  })
+
+  it('throws queue_overflow when pending count or wait limit is exceeded', async () => {
+    const waits = []
+    const client = createHttpClient({
+      fetchFn: vi.fn().mockImplementation(() => Promise.resolve(new Response('{}', { status: 200 }))),
+      now: () => 5000,
+      wait: ms => new Promise(resolve => {
+        waits.push({ ms, resolve })
+      })
+    })
+    const policy = {
+      key: 'nominatim',
+      maxConcurrent: 1,
+      minIntervalMs: 1100,
+      maxQueueSize: 2,
+      maxWaitMs: 1500
+    }
+
+    const first = client.requestJson('https://example.com/1', { service: 'nominatim', policy })
+    const second = client.requestJson('https://example.com/2', { service: 'nominatim', policy })
+
+    await expect(
+      client.requestJson('https://example.com/3', { service: 'nominatim', policy })
+    ).rejects.toMatchObject({
+      code: 'queue_overflow',
+      status: 503
+    })
+
+    for (const entry of waits) {
+      entry.resolve()
+    }
+    await Promise.all([first, second])
+    expect(getPolicyPendingCount('nominatim')).toBe(0)
   })
 })
