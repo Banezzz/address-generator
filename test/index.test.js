@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { handleRequest } from '../src/index.js'
 import { resetAddressCacheForTests } from '../src/services/address/addressCache.js'
+import { resetHttpPoliciesForTests } from '../src/services/httpClient.js'
 import { resetRateLimitForTests } from '../src/server/rateLimit.js'
 
 describe('handleRequest', () => {
   beforeEach(() => {
     resetAddressCacheForTests()
+    resetHttpPoliciesForTests()
     resetRateLimitForTests()
   })
 

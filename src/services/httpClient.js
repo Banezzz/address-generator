@@ -26,6 +26,14 @@ export class HttpError extends Error {
   }
 }
 
+export function getPolicyPendingCount (key) {
+  return policyStateMap.get(key)?.pending || 0
+}
+
+export function resetHttpPoliciesForTests () {
+  policyStateMap.clear()
+}
+
 export function createHttpClient ({
   fetchFn = fetch,
   logger = console,
@@ -227,14 +235,21 @@ async function runFetch ({ fetchFn, url, init, timeoutMs, signal, service, conte
   }
 }
 
-function scheduleRequest (policy, task, helpers) {
+async function scheduleRequest (policy, task, helpers) {
   const resolvedPolicy = normalizePolicy(policy)
   if (!resolvedPolicy) {
     return task()
   }
 
   const state = getPolicyState(resolvedPolicy.key)
-  if (state.queue.length >= resolvedPolicy.maxQueueSize) {
+  const nowMs = helpers.now()
+  const baseTime = Math.max(nowMs, state.nextSlotAt)
+  const waitMs = Math.max(0, baseTime - nowMs)
+
+  if (
+    state.pending >= resolvedPolicy.maxQueueSize ||
+    (resolvedPolicy.maxWaitMs > 0 && waitMs > resolvedPolicy.maxWaitMs)
+  ) {
     throw new HttpError(`${resolvedPolicy.key} queue is full`, {
       code: 'queue_overflow',
       service: resolvedPolicy.key,
@@ -243,57 +258,28 @@ function scheduleRequest (policy, task, helpers) {
     })
   }
 
-  return new Promise((resolve, reject) => {
-    state.queue.push({ task, resolve, reject })
-    drainPolicyQueue(resolvedPolicy, state, helpers)
-  })
-}
+  const stepMs = Math.floor(resolvedPolicy.minIntervalMs / resolvedPolicy.maxConcurrent)
+  state.nextSlotAt = baseTime + stepMs
+  state.pending += 1
 
-function drainPolicyQueue (policy, state, helpers) {
-  if (state.active >= policy.maxConcurrent || state.queue.length === 0) {
-    trimPolicyState(policy, state)
-    return
-  }
-
-  const elapsed = helpers.now() - state.lastStartedAt
-  const waitMs = Math.max(policy.minIntervalMs - elapsed, 0)
-
-  if (waitMs > 0) {
-    if (!state.timerId) {
-      state.timerId = setTimeout(() => {
-        state.timerId = null
-        drainPolicyQueue(policy, state, helpers)
-      }, waitMs)
+  try {
+    if (waitMs > 0) {
+      await helpers.wait(waitMs)
     }
-    return
-  }
-
-  const job = state.queue.shift()
-  state.active += 1
-  state.lastStartedAt = helpers.now()
-
-  Promise.resolve()
-    .then(job.task)
-    .then(job.resolve, job.reject)
-    .finally(() => {
-      state.active -= 1
-      drainPolicyQueue(policy, state, helpers)
-    })
-}
-
-function trimPolicyState (policy, state) {
-  if (state.active === 0 && state.queue.length === 0 && !state.timerId) {
-    policyStateMap.delete(policy.key)
+    return await task()
+  } finally {
+    state.pending = Math.max(0, state.pending - 1)
+    if (state.pending === 0 && helpers.now() >= state.nextSlotAt) {
+      policyStateMap.delete(resolvedPolicy.key)
+    }
   }
 }
 
 function getPolicyState (key) {
   if (!policyStateMap.has(key)) {
     policyStateMap.set(key, {
-      queue: [],
-      active: 0,
-      lastStartedAt: 0,
-      timerId: null
+      nextSlotAt: 0,
+      pending: 0
     })
   }
 
@@ -309,7 +295,8 @@ function normalizePolicy (policy) {
     key: policy.key || 'default',
     maxConcurrent: Math.max(1, Number(policy.maxConcurrent) || 1),
     minIntervalMs: Math.max(0, Number(policy.minIntervalMs) || 0),
-    maxQueueSize: Math.max(1, Number(policy.maxQueueSize) || 50)
+    maxQueueSize: Math.max(1, Number(policy.maxQueueSize) || 50),
+    maxWaitMs: Math.max(0, Number(policy.maxWaitMs) || 0)
   }
 }
 

@@ -2,7 +2,7 @@ import { getRegionConfig } from '../../config/regions.js'
 import { hasNonLatinScript } from '../../regions/helpers.js'
 import { defaultRandom } from '../formatters.js'
 import { reverseGeocode } from '../geocodeClient.js'
-import { createHttpClient } from '../httpClient.js'
+import { createHttpClient, getPolicyPendingCount } from '../httpClient.js'
 import { hashSeenValue } from '../seenHash.js'
 import {
   ADDRESS_GENERATION_TIMEOUT_MS,
@@ -30,8 +30,9 @@ import { getRandomLocation, getSeedScopes } from './seedSelector.js'
 
 const MAX_DUPLICATE_SKIPS = 8
 const MAX_NON_LATIN_SKIPS = 6
-const MAX_CONCURRENT_WARMS = 3
-const warmingSlots = new Set()
+const MAX_CONCURRENT_WARMS = 2
+const WARM_SLOT_TTL_MS = 15000
+const warmingSlots = new Map()
 
 export async function generateAddress ({
   fetchFn,
@@ -58,11 +59,12 @@ export async function generateAddress ({
   const httpClient = createHttpClient({ fetchFn, logger })
   const activeShard = normalizeShardId(shardId)
   const primaryHits = await readCachedHits(env, regionId, subregionId, activeShard)
-  let availableHits = filterExcludedHits(primaryHits, excludeAddresses, excludedAddressHashes)
+  const primaryAvailable = filterExcludedHits(primaryHits, excludeAddresses, excludedAddressHashes)
+  let availableHits = primaryAvailable
   let anchorHits = null
   let candidatePool = primaryHits
 
-  if (activeShard !== 0 && (primaryHits.length < MIN_STANDALONE_SHARD_HITS || availableHits.length === 0)) {
+  if (activeShard !== 0 && (primaryHits.length < MIN_STANDALONE_SHARD_HITS || primaryAvailable.length === 0)) {
     anchorHits = await readCachedHits(env, regionId, subregionId, 0)
     candidatePool = mergeUniqueHits(primaryHits, anchorHits)
     availableHits = filterExcludedHits(candidatePool, excludeAddresses, excludedAddressHashes)
@@ -78,8 +80,20 @@ export async function generateAddress ({
   }
 
   if (shouldServeCachedResult(availableHits, forceRefresh)) {
-    const hit = pickCachedHit(availableHits, randomFn, excludedStreetHashes)
+    const preferPrimary = primaryAvailable.length > 0 && (
+      primaryHits.length >= 4 ||
+      !anchorHits?.length ||
+      randomFn() < 0.75
+    )
+    const selectionPool = preferPrimary ? primaryAvailable : availableHits
+    const hit = pickCachedHit(selectionPool, randomFn, excludedStreetHashes)
     if (hit?.address) {
+      const warmAnchorInstead = activeShard !== 0 &&
+        Array.isArray(anchorHits) &&
+        anchorHits.length > 0 &&
+        anchorHits.length < 8 &&
+        primaryHits.length >= 2
+
       scheduleCacheWarming({
         ctx,
         env,
@@ -91,10 +105,10 @@ export async function generateAddress ({
         logger,
         httpClient,
         timeoutMs,
-        shardId: activeShard,
-        cachedHits: primaryHits,
-        extraKnownHits: anchorHits || [],
-        servedFromFallback: activeShard !== 0 && primaryHits.length === 0,
+        shardId: warmAnchorInstead ? 0 : activeShard,
+        cachedHits: warmAnchorInstead ? anchorHits : primaryHits,
+        extraKnownHits: warmAnchorInstead ? primaryHits : (anchorHits || []),
+        servedFromFallback: !warmAnchorInstead && activeShard !== 0 && primaryHits.length === 0,
         forceRefresh
       })
 
@@ -165,8 +179,19 @@ function scheduleCacheWarming ({
     return
   }
 
+  const nowMs = Date.now()
+  for (const [key, startedAt] of warmingSlots.entries()) {
+    if (nowMs - startedAt > WARM_SLOT_TTL_MS) {
+      warmingSlots.delete(key)
+    }
+  }
+
   const slotKey = `${regionId}:${subregionId || 'any'}:s${activeShard}`
-  if (warmingSlots.has(slotKey) || warmingSlots.size >= MAX_CONCURRENT_WARMS) {
+  if (
+    warmingSlots.has(slotKey) ||
+    warmingSlots.size >= MAX_CONCURRENT_WARMS ||
+    getPolicyPendingCount('nominatim') >= 2
+  ) {
     return
   }
 
@@ -174,7 +199,7 @@ function scheduleCacheWarming ({
   const knownAddresses = buildKnownAddressSet(knownPool, [])
   const knownHashes = buildKnownHashSet(knownPool, [], [])
 
-  warmingSlots.add(slotKey)
+  warmingSlots.set(slotKey, nowMs)
   const warmPromise = searchAddress({
     regionId,
     regionConfig,
@@ -185,7 +210,7 @@ function scheduleCacheWarming ({
     logger,
     httpClient,
     timeoutMs: Math.min(timeoutMs, 10000),
-    startedAt: Date.now(),
+    startedAt: nowMs,
     knownAddresses,
     knownHashes,
     avoidDuplicates: knownAddresses.size > 0 || knownHashes.size > 0

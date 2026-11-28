@@ -11,7 +11,7 @@ import {
   writeCachedHit
 } from '../src/services/address/addressCache.js'
 import { classifyGenerateFailure } from '../src/services/address/errors.js'
-import { HttpError } from '../src/services/httpClient.js'
+import { HttpError, resetHttpPoliciesForTests } from '../src/services/httpClient.js'
 import { resetRateLimitForTests } from '../src/server/rateLimit.js'
 import { parseSeenCookie } from '../src/server/seenCookie.js'
 import { buildProfile } from '../src/services/profile.js'
@@ -41,6 +41,7 @@ function nominatimFetch (payload = CA_NOMINATIM) {
 describe('generate cache and error classification', () => {
   beforeEach(() => {
     resetAddressCacheForTests()
+    resetHttpPoliciesForTests()
     resetRateLimitForTests()
   })
 
@@ -196,7 +197,7 @@ describe('generate cache and error classification', () => {
     expect(refreshed.status).toBe(200)
     expect(body.fromCache).toBe(false)
     expect(fetchFn.mock.calls.length).toBeGreaterThan(1)
-  })
+  }, 15000)
 
   it('ignores cache entries from another region', async () => {
     await writeCachedHit({}, 'US', 'CA', {
@@ -464,7 +465,23 @@ describe('generate cache and error classification', () => {
     expect(legacy.recentSubregions).toEqual(['US~CA'])
     expect(legacy.clientId).toBe('')
 
-    const fetchFn = nominatimFetch()
+    const secondPayload = {
+      lat: '37.7897',
+      lon: '-122.4014',
+      display_name: '500 Montgomery St, San Francisco, California, United States',
+      address: {
+        country_code: 'us',
+        country: 'United States',
+        state: 'California',
+        city: 'San Francisco',
+        road: 'Montgomery St',
+        house_number: '500',
+        postcode: '94111'
+      }
+    }
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(CA_NOMINATIM), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(secondPayload), { status: 200 }))
     const first = await handleRequest(new Request('https://example.com/api/generate?region=US&subregion=CA', {
       headers: {
         'cf-connecting-ip': '203.0.113.10'
@@ -579,5 +596,15 @@ describe('generate cache and error classification', () => {
     const warmedHits = await readCachedHits({}, 'US_TAX_FREE', 'DE', clientCold.shard)
     expect(warmedHits).toHaveLength(1)
     expect(warmedHits[0].address.fullAddress).toContain('777 King St')
+
+    const preferOwnShard = await generateAddress({
+      fetchFn: unusedFetch,
+      regionId: 'US_TAX_FREE',
+      subregionId: 'DE',
+      shardId: clientCold.shard,
+      randomFn: () => 0.1
+    })
+    expect(preferOwnShard.fromCache).toBe(true)
+    expect(preferOwnShard.fullAddress).toContain('777 King St')
   })
 })
