@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const VN_AREAS = [
   { id: 'HCMC', label: 'Ho Chi Minh City / Thành phố Hồ Chí Minh' },
@@ -64,11 +64,49 @@ export const region = {
       { lat: 10.0389, lng: 105.7989 }
     ]
   },
-  names: [
-    { nativeFamily: 'Nguyễn', nativeGiven: 'Minh Anh', latinGiven: 'Minh Anh', latinFamily: 'Nguyen', gender: 'Female' },
-    { nativeFamily: 'Trần', nativeGiven: 'Quốc Bảo', latinGiven: 'Quoc Bao', latinFamily: 'Tran', gender: 'Male' },
-    { nativeFamily: 'Lê', nativeGiven: 'Khánh Linh', latinGiven: 'Khanh Linh', latinFamily: 'Le', gender: 'Female' },
-    { nativeFamily: 'Phạm', nativeGiven: 'Gia Huy', latinGiven: 'Gia Huy', latinFamily: 'Pham', gender: 'Male' }
+  givenNames: [
+    { native: 'Minh Anh', latin: 'Minh Anh', gender: 'Female' },
+    { native: 'Khánh Linh', latin: 'Khanh Linh', gender: 'Female' },
+    { native: 'Ngọc Hân', latin: 'Ngoc Han', gender: 'Female' },
+    { native: 'Thảo Vy', latin: 'Thao Vy', gender: 'Female' },
+    { native: 'Phương Anh', latin: 'Phuong Anh', gender: 'Female' },
+    { native: 'Bảo Ngọc', latin: 'Bao Ngoc', gender: 'Female' },
+    { native: 'Thu Hà', latin: 'Thu Ha', gender: 'Female' },
+    { native: 'Yến Nhi', latin: 'Yen Nhi', gender: 'Female' },
+    { native: 'Thanh Trúc', latin: 'Thanh Truc', gender: 'Female' },
+    { native: 'Hải Yến', latin: 'Hai Yen', gender: 'Female' },
+    { native: 'Quốc Bảo', latin: 'Quoc Bao', gender: 'Male' },
+    { native: 'Gia Huy', latin: 'Gia Huy', gender: 'Male' },
+    { native: 'Minh Quân', latin: 'Minh Quan', gender: 'Male' },
+    { native: 'Hoàng Nam', latin: 'Hoang Nam', gender: 'Male' },
+    { native: 'Đức Anh', latin: 'Duc Anh', gender: 'Male' },
+    { native: 'Tuấn Kiệt', latin: 'Tuan Kiet', gender: 'Male' },
+    { native: 'Anh Khoa', latin: 'Anh Khoa', gender: 'Male' },
+    { native: 'Bảo Long', latin: 'Bao Long', gender: 'Male' },
+    { native: 'Thành Đạt', latin: 'Thanh Dat', gender: 'Male' },
+    { native: 'Quang Minh', latin: 'Quang Minh', gender: 'Male' }
+  ],
+  familyNames: [
+    { native: 'Nguyễn', latin: 'Nguyen' },
+    { native: 'Trần', latin: 'Tran' },
+    { native: 'Lê', latin: 'Le' },
+    { native: 'Phạm', latin: 'Pham' },
+    { native: 'Hoàng', latin: 'Hoang' },
+    { native: 'Huỳnh', latin: 'Huynh' },
+    { native: 'Phan', latin: 'Phan' },
+    { native: 'Vũ', latin: 'Vu' },
+    { native: 'Võ', latin: 'Vo' },
+    { native: 'Đặng', latin: 'Dang' },
+    { native: 'Bùi', latin: 'Bui' },
+    { native: 'Đỗ', latin: 'Do' },
+    { native: 'Hồ', latin: 'Ho' },
+    { native: 'Ngô', latin: 'Ngo' },
+    { native: 'Dương', latin: 'Duong' },
+    { native: 'Lý', latin: 'Ly' },
+    { native: 'Đinh', latin: 'Dinh' },
+    { native: 'Trịnh', latin: 'Trinh' },
+    { native: 'Đoàn', latin: 'Doan' },
+    { native: 'Trương', latin: 'Truong' }
   ],
   phonePrefixes: {
     HCMC: ['28'],
@@ -162,14 +200,16 @@ export const region = {
 
   buildPhone (subregionId) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    const prefix = pick(prefixes)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const phone = prefix.length === 2
-      ? `+84 ${prefix} ${randomDigits(4)} ${randomDigits(4)}`
-      : `+84 ${prefix} ${randomDigits(3)} ${randomDigits(4)}`
+    const mid = prefix.length === 2 ? randomDigits(4) : randomDigits(3)
+    const tail = randomDigits(4)
+    const phone = `+84 ${prefix} ${mid} ${tail}`
 
     return {
       prefix,
+      callingCode: '+84',
+      national: `0${prefix}${mid}${tail}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
     }

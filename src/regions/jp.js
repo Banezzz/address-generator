@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const JP_AREAS = [
   { id: 'TOKYO', label: 'Tokyo / 東京' },
@@ -65,11 +65,49 @@ export const region = {
       { lat: 33.5687, lng: 130.4156 }
     ]
   },
-  names: [
-    { nativeFamily: '佐藤', nativeGiven: '美咲', latinGiven: 'Misaki', latinFamily: 'Sato', gender: 'Female' },
-    { nativeFamily: '高橋', nativeGiven: '蓮', latinGiven: 'Ren', latinFamily: 'Takahashi', gender: 'Male' },
-    { nativeFamily: '山田', nativeGiven: '陽菜', latinGiven: 'Hina', latinFamily: 'Yamada', gender: 'Female' },
-    { nativeFamily: '伊藤', nativeGiven: '大翔', latinGiven: 'Haruto', latinFamily: 'Ito', gender: 'Male' }
+  givenNames: [
+    { native: '美咲', latin: 'Misaki', gender: 'Female' },
+    { native: '陽菜', latin: 'Hina', gender: 'Female' },
+    { native: '結衣', latin: 'Yui', gender: 'Female' },
+    { native: '葵', latin: 'Aoi', gender: 'Female' },
+    { native: '凛', latin: 'Rin', gender: 'Female' },
+    { native: 'さくら', latin: 'Sakura', gender: 'Female' },
+    { native: '美月', latin: 'Mitsuki', gender: 'Female' },
+    { native: '彩花', latin: 'Ayaka', gender: 'Female' },
+    { native: '莉子', latin: 'Riko', gender: 'Female' },
+    { native: '芽依', latin: 'Mei', gender: 'Female' },
+    { native: '蓮', latin: 'Ren', gender: 'Male' },
+    { native: '大翔', latin: 'Haruto', gender: 'Male' },
+    { native: '湊', latin: 'Minato', gender: 'Male' },
+    { native: '悠真', latin: 'Yuma', gender: 'Male' },
+    { native: '陽向', latin: 'Hinata', gender: 'Male' },
+    { native: '蒼', latin: 'Ao', gender: 'Male' },
+    { native: '陸', latin: 'Riku', gender: 'Male' },
+    { native: '健太', latin: 'Kenta', gender: 'Male' },
+    { native: '拓海', latin: 'Takumi', gender: 'Male' },
+    { native: '翔太', latin: 'Shota', gender: 'Male' }
+  ],
+  familyNames: [
+    { native: '佐藤', latin: 'Sato' },
+    { native: '鈴木', latin: 'Suzuki' },
+    { native: '高橋', latin: 'Takahashi' },
+    { native: '田中', latin: 'Tanaka' },
+    { native: '伊藤', latin: 'Ito' },
+    { native: '渡辺', latin: 'Watanabe' },
+    { native: '山本', latin: 'Yamamoto' },
+    { native: '中村', latin: 'Nakamura' },
+    { native: '小林', latin: 'Kobayashi' },
+    { native: '加藤', latin: 'Kato' },
+    { native: '吉田', latin: 'Yoshida' },
+    { native: '山田', latin: 'Yamada' },
+    { native: '佐々木', latin: 'Sasaki' },
+    { native: '山口', latin: 'Yamaguchi' },
+    { native: '松本', latin: 'Matsumoto' },
+    { native: '井上', latin: 'Inoue' },
+    { native: '木村', latin: 'Kimura' },
+    { native: '林', latin: 'Hayashi' },
+    { native: '清水', latin: 'Shimizu' },
+    { native: '斎藤', latin: 'Saito' }
   ],
   phonePrefixes: {
     TOKYO: ['3'],
@@ -160,14 +198,16 @@ export const region = {
 
   buildPhone (subregionId) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    const prefix = pick(prefixes)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const phone = prefix.length === 1
-      ? `+81 ${prefix}-${randomDigits(4)}-${randomDigits(4)}`
-      : `+81 ${prefix}-${randomDigits(3)}-${randomDigits(4)}`
+    const mid = prefix.length === 1 ? randomDigits(4) : randomDigits(3)
+    const tail = randomDigits(4)
+    const phone = `+81 ${prefix}-${mid}-${tail}`
 
     return {
       prefix,
+      callingCode: '+81',
+      national: `0${prefix}${mid}${tail}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
     }

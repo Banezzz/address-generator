@@ -1,5 +1,5 @@
 import { getShortLabel, joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { amenityName, matchCountryCode, matchesKeywords, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { amenityName, matchCountryCode, matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const HK_ZONES = [
   { id: 'HKI', label: 'Hong Kong Island / 香港島' },
@@ -66,11 +66,49 @@ export const region = {
       { lat: 22.2879, lng: 113.9441 }
     ]
   },
-  names: [
-    { nativeFamily: '陳', nativeGiven: '嘉欣', latinGiven: 'Carmen', latinFamily: 'Chan', gender: 'Female' },
-    { nativeFamily: '黃', nativeGiven: '子軒', latinGiven: 'Ryan', latinFamily: 'Wong', gender: 'Male' },
-    { nativeFamily: '李', nativeGiven: '詠恩', latinGiven: 'Eunice', latinFamily: 'Lee', gender: 'Female' },
-    { nativeFamily: '林', nativeGiven: '俊熙', latinGiven: 'Jason', latinFamily: 'Lam', gender: 'Male' }
+  givenNames: [
+    { native: '嘉欣', latin: 'Carmen', gender: 'Female' },
+    { native: '詠恩', latin: 'Eunice', gender: 'Female' },
+    { native: '芷晴', latin: 'Chloe', gender: 'Female' },
+    { native: '凱晴', latin: 'Krystal', gender: 'Female' },
+    { native: '樂瑤', latin: 'Natalie', gender: 'Female' },
+    { native: '詩雅', latin: 'Vivian', gender: 'Female' },
+    { native: '曉嵐', latin: 'Tiffany', gender: 'Female' },
+    { native: '思穎', latin: 'Wing', gender: 'Female' },
+    { native: '心悠', latin: 'Hayley', gender: 'Female' },
+    { native: '悅澄', latin: 'Serena', gender: 'Female' },
+    { native: '子軒', latin: 'Ryan', gender: 'Male' },
+    { native: '俊熙', latin: 'Jason', gender: 'Male' },
+    { native: '朗然', latin: 'Anson', gender: 'Male' },
+    { native: '卓謙', latin: 'Marcus', gender: 'Male' },
+    { native: '梓朗', latin: 'Adrian', gender: 'Male' },
+    { native: '駿軒', latin: 'Kelvin', gender: 'Male' },
+    { native: '浩然', latin: 'Howard', gender: 'Male' },
+    { native: '柏希', latin: 'Terence', gender: 'Male' },
+    { native: '宇軒', latin: 'Nathan', gender: 'Male' },
+    { native: '彥廷', latin: 'Kenneth', gender: 'Male' }
+  ],
+  familyNames: [
+    { native: '陳', latin: 'Chan' },
+    { native: '黃', latin: 'Wong' },
+    { native: '李', latin: 'Lee' },
+    { native: '林', latin: 'Lam' },
+    { native: '張', latin: 'Cheung' },
+    { native: '梁', latin: 'Leung' },
+    { native: '吳', latin: 'Ng' },
+    { native: '劉', latin: 'Lau' },
+    { native: '周', latin: 'Chow' },
+    { native: '鄭', latin: 'Cheng' },
+    { native: '何', latin: 'Ho' },
+    { native: '郭', latin: 'Kwok' },
+    { native: '羅', latin: 'Law' },
+    { native: '許', latin: 'Hui' },
+    { native: '楊', latin: 'Yeung' },
+    { native: '馬', latin: 'Ma' },
+    { native: '馮', latin: 'Fung' },
+    { native: '朱', latin: 'Chu' },
+    { native: '胡', latin: 'Wu' },
+    { native: '蔡', latin: 'Choi' }
   ],
   phonePrefixes: {
     HKI: ['5', '6', '9'],
@@ -177,12 +215,16 @@ export const region = {
 
   buildPhone (subregionId) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    const prefix = pick(prefixes)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const phone = `+852 ${prefix}${randomDigits(3)} ${randomDigits(4)}`
+    const part1 = `${prefix}${randomDigits(3)}`
+    const part2 = randomDigits(4)
+    const phone = `+852 ${part1} ${part2}`
 
     return {
       prefix,
+      callingCode: '+852',
+      national: `${part1}${part2}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
     }

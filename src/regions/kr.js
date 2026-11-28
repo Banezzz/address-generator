@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst } from '../services/formatters.js'
-import { matchesKeywords, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 
 export const KR_AREAS = [
   { id: 'SEOUL', label: 'Seoul / 서울' },
@@ -63,11 +63,49 @@ export const region = {
       { lat: 35.8668, lng: 128.5936 }
     ]
   },
-  names: [
-    { nativeFamily: '김', nativeGiven: '민준', latinGiven: 'Min-Jun', latinFamily: 'Kim', gender: 'Male' },
-    { nativeFamily: '이', nativeGiven: '서연', latinGiven: 'Seo-Yeon', latinFamily: 'Lee', gender: 'Female' },
-    { nativeFamily: '박', nativeGiven: '지훈', latinGiven: 'Ji-Hoon', latinFamily: 'Park', gender: 'Male' },
-    { nativeFamily: '최', nativeGiven: '수아', latinGiven: 'Su-A', latinFamily: 'Choi', gender: 'Female' }
+  givenNames: [
+    { native: '민준', latin: 'Min-Jun', gender: 'Male' },
+    { native: '서준', latin: 'Seo-Jun', gender: 'Male' },
+    { native: '도윤', latin: 'Do-Yoon', gender: 'Male' },
+    { native: '예준', latin: 'Ye-Jun', gender: 'Male' },
+    { native: '시우', latin: 'Si-Woo', gender: 'Male' },
+    { native: '하준', latin: 'Ha-Jun', gender: 'Male' },
+    { native: '지훈', latin: 'Ji-Hoon', gender: 'Male' },
+    { native: '주원', latin: 'Joo-Won', gender: 'Male' },
+    { native: '건우', latin: 'Geon-Woo', gender: 'Male' },
+    { native: '현우', latin: 'Hyun-Woo', gender: 'Male' },
+    { native: '서연', latin: 'Seo-Yeon', gender: 'Female' },
+    { native: '서윤', latin: 'Seo-Yoon', gender: 'Female' },
+    { native: '지우', latin: 'Ji-Woo', gender: 'Female' },
+    { native: '하윤', latin: 'Ha-Yoon', gender: 'Female' },
+    { native: '민서', latin: 'Min-Seo', gender: 'Female' },
+    { native: '지유', latin: 'Ji-Yoo', gender: 'Female' },
+    { native: '수아', latin: 'Su-A', gender: 'Female' },
+    { native: '채원', latin: 'Chae-Won', gender: 'Female' },
+    { native: '지아', latin: 'Ji-A', gender: 'Female' },
+    { native: '유진', latin: 'Yu-Jin', gender: 'Female' }
+  ],
+  familyNames: [
+    { native: '김', latin: 'Kim' },
+    { native: '이', latin: 'Lee' },
+    { native: '박', latin: 'Park' },
+    { native: '최', latin: 'Choi' },
+    { native: '정', latin: 'Jung' },
+    { native: '강', latin: 'Kang' },
+    { native: '조', latin: 'Cho' },
+    { native: '윤', latin: 'Yoon' },
+    { native: '장', latin: 'Jang' },
+    { native: '임', latin: 'Lim' },
+    { native: '한', latin: 'Han' },
+    { native: '오', latin: 'Oh' },
+    { native: '서', latin: 'Seo' },
+    { native: '신', latin: 'Shin' },
+    { native: '권', latin: 'Kwon' },
+    { native: '황', latin: 'Hwang' },
+    { native: '안', latin: 'Ahn' },
+    { native: '송', latin: 'Song' },
+    { native: '홍', latin: 'Hong' },
+    { native: '유', latin: 'Yoo' }
   ],
   phonePrefixes: {
     SEOUL: ['2'],
@@ -153,14 +191,16 @@ export const region = {
 
   buildPhone (subregionId) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = prefixes[Math.floor(Math.random() * prefixes.length)]
+    const prefix = pick(prefixes)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const phone = prefix.length === 1
-      ? `+82 ${prefix}-${randomDigits(4)}-${randomDigits(4)}`
-      : `+82 ${prefix}-${randomDigits(3)}-${randomDigits(4)}`
+    const mid = prefix.length === 1 ? randomDigits(4) : randomDigits(3)
+    const tail = randomDigits(4)
+    const phone = `+82 ${prefix}-${mid}-${tail}`
 
     return {
       prefix,
+      callingCode: '+82',
+      national: `0${prefix}${mid}${tail}`,
       phone,
       explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
     }

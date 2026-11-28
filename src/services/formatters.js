@@ -72,8 +72,35 @@ export function formatCoordinates (lat, lng) {
 
 export function stripDiacritics (value) {
   return String(value ?? '')
+    .replace(/ı/g, 'i')
+    .replace(/İ/g, 'I')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/ß/g, 'ss')
+    .replace(/ø/g, 'o')
+    .replace(/Ø/g, 'O')
+    .replace(/ł/g, 'l')
+    .replace(/Ł/g, 'L')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+}
+
+export function defaultRandom () {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buffer = new Uint32Array(1)
+    crypto.getRandomValues(buffer)
+    return buffer[0] / 4294967296
+  }
+
+  return Math.random()
+}
+
+export function randomIndex (length, randomFn = defaultRandom) {
+  if (!length || length <= 1) {
+    return 0
+  }
+
+  return Math.min(length - 1, Math.floor(randomFn() * length))
 }
 
 export function slugify (value) {

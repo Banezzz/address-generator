@@ -94,7 +94,7 @@ describe('handleRequest', () => {
     expect(body.subregionId).toBe('CA')
     expect(body.address.fullAddress).toContain('Market St')
     expect(body.profile.phone).toMatch(/^\+1/)
-    expect(body.emailEntry.address).toContain('@placeholder.invalid')
+    expect(body.emailEntry.address).toContain('@example.com')
     expect(fetchFn).toHaveBeenCalled()
   })
 

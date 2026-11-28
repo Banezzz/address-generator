@@ -1,4 +1,5 @@
 import { getRegionConfig } from '../../config/regions.js'
+import { defaultRandom } from '../formatters.js'
 import { reverseGeocode } from '../geocodeClient.js'
 import { createHttpClient } from '../httpClient.js'
 import {
@@ -10,13 +11,19 @@ import {
 } from './constants.js'
 import { normalizeGeocodeResult } from './addressNormalizer.js'
 import {
+  filterExcludedHits,
+  normalizeAddressKey,
   pickCachedHit,
   readCachedHits,
   shouldServeCachedResult,
+  shouldWarmCacheInBackground,
   writeCachedHit
 } from './addressCache.js'
 import { GenerateError, classifyGenerateFailure } from './errors.js'
 import { getRandomLocation, getSeedScopes } from './seedSelector.js'
+
+const MAX_DUPLICATE_SKIPS = 2
+const warmingSlots = new Set()
 
 export async function generateAddress ({
   fetchFn,
@@ -24,8 +31,10 @@ export async function generateAddress ({
   subregionId,
   requestId,
   env = {},
+  ctx,
   forceRefresh = false,
-  randomFn = Math.random,
+  excludeAddresses = [],
+  randomFn = defaultRandom,
   logger = console
 }) {
   const regionConfig = getRegionConfig(regionId)
@@ -37,10 +46,26 @@ export async function generateAddress ({
   const startedAt = Date.now()
   const httpClient = createHttpClient({ fetchFn, logger })
   const cachedHits = await readCachedHits(env, regionId, subregionId)
+  const availableHits = filterExcludedHits(cachedHits, excludeAddresses)
 
-  if (shouldServeCachedResult(cachedHits, forceRefresh)) {
-    const hit = pickCachedHit(cachedHits, randomFn)
+  if (shouldServeCachedResult(availableHits, forceRefresh)) {
+    const hit = pickCachedHit(availableHits, randomFn)
     if (hit?.address) {
+      scheduleCacheWarming({
+        ctx,
+        env,
+        regionId,
+        regionConfig,
+        subregionId,
+        requestId,
+        randomFn,
+        logger,
+        httpClient,
+        timeoutMs,
+        cachedHits,
+        forceRefresh
+      })
+
       return {
         ...hit.address,
         fromCache: true
@@ -59,7 +84,8 @@ export async function generateAddress ({
       httpClient,
       timeoutMs,
       startedAt,
-      cachedHits: forceRefresh ? [] : cachedHits
+      knownAddresses: buildKnownAddressSet(cachedHits, excludeAddresses),
+      avoidDuplicates: excludeAddresses.length > 0
     })
 
     await writeCachedHit(env, regionId, subregionId, generated)
@@ -72,6 +98,63 @@ export async function generateAddress ({
   }
 }
 
+function scheduleCacheWarming ({
+  ctx,
+  env,
+  regionId,
+  regionConfig,
+  subregionId,
+  requestId,
+  randomFn,
+  logger,
+  httpClient,
+  timeoutMs,
+  cachedHits,
+  forceRefresh
+}) {
+  if (typeof ctx?.waitUntil !== 'function' || !shouldWarmCacheInBackground(cachedHits, forceRefresh)) {
+    return
+  }
+
+  const slotKey = `${regionId}:${subregionId || 'any'}`
+  if (warmingSlots.has(slotKey)) {
+    return
+  }
+
+  warmingSlots.add(slotKey)
+  const warmPromise = searchAddress({
+    regionId,
+    regionConfig,
+    subregionId,
+    requestId,
+    randomFn,
+    logger,
+    httpClient,
+    timeoutMs: Math.min(timeoutMs, 10000),
+    startedAt: Date.now(),
+    knownAddresses: buildKnownAddressSet(cachedHits, []),
+    avoidDuplicates: true
+  })
+    .then(async warmed => {
+      if (warmed) {
+        await writeCachedHit(env, regionId, subregionId, warmed)
+      }
+    })
+    .catch(() => {})
+    .finally(() => {
+      warmingSlots.delete(slotKey)
+    })
+
+  ctx.waitUntil(warmPromise)
+}
+
+function buildKnownAddressSet (cachedHits, excludeAddresses) {
+  return new Set([
+    ...cachedHits.map(hit => normalizeAddressKey(hit?.address?.fullAddress)),
+    ...excludeAddresses.map(normalizeAddressKey)
+  ].filter(Boolean))
+}
+
 async function searchAddress ({
   regionId,
   regionConfig,
@@ -82,11 +165,13 @@ async function searchAddress ({
   httpClient,
   timeoutMs,
   startedAt,
-  cachedHits
+  knownAddresses,
+  avoidDuplicates = false
 }) {
-  const cachedLocations = cachedHits
-    .filter(hit => Number.isFinite(hit.lat) && Number.isFinite(hit.lng))
-    .map(hit => ({ lat: hit.lat, lng: hit.lng, fromCache: true }))
+  const seedOffset = Math.floor(randomFn() * 997)
+  let fallbackCandidate = null
+  let duplicateMatches = 0
+  let lastDuplicateKey = ''
 
   for (const stage of VALIDATION_STAGES) {
     for (let retry = 0; retry < MAX_RETRIES; retry += 1) {
@@ -94,6 +179,9 @@ async function searchAddress ({
 
       for (let attempt = 0; attempt < ATTEMPTS_PER_RETRY; attempt += 1) {
         if (Date.now() - startedAt > timeoutMs) {
+          if (fallbackCandidate) {
+            return fallbackCandidate
+          }
           throw new GenerateError(
             'timeout',
             `Timed out while searching for a valid address for ${regionConfig.label}`,
@@ -102,10 +190,6 @@ async function searchAddress ({
         }
 
         const locations = []
-        if (attempt === 0 && cachedLocations.length) {
-          locations.push(cachedLocations[attempt % cachedLocations.length])
-        }
-
         for (const scope of scopes) {
           const location = getRandomLocation({
             regionId,
@@ -114,6 +198,7 @@ async function searchAddress ({
             stage,
             attempt,
             retry,
+            seedOffset,
             randomFn
           })
           if (location) {
@@ -146,7 +231,19 @@ async function searchAddress ({
             })
 
             if (normalized) {
-              return normalized
+              const addressKey = normalizeAddressKey(normalized.fullAddress)
+              const isDuplicate = avoidDuplicates && addressKey && knownAddresses.has(addressKey)
+              if (!isDuplicate) {
+                return normalized
+              }
+
+              fallbackCandidate = fallbackCandidate || normalized
+              duplicateMatches += 1
+              // Bail early when repeated attempts keep resolving to the exact same record.
+              if (addressKey === lastDuplicateKey || duplicateMatches > MAX_DUPLICATE_SKIPS) {
+                return fallbackCandidate
+              }
+              lastDuplicateKey = addressKey
             }
           } catch (error) {
             const isLastCandidate = stage === VALIDATION_STAGES[VALIDATION_STAGES.length - 1] &&
@@ -155,6 +252,9 @@ async function searchAddress ({
               locationIndex === locations.length - 1
 
             if (isLastCandidate) {
+              if (fallbackCandidate) {
+                return fallbackCandidate
+              }
               logger?.error?.('Address generation exhausted all attempts', {
                 requestId,
                 regionId,
@@ -171,6 +271,10 @@ async function searchAddress ({
         }
       }
     }
+  }
+
+  if (fallbackCandidate) {
+    return fallbackCandidate
   }
 
   throw new GenerateError(

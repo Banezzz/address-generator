@@ -4,6 +4,7 @@ import { isValidCachedHit, resetAddressCacheForTests, writeCachedHit } from '../
 import { classifyGenerateFailure } from '../src/services/address/errors.js'
 import { HttpError } from '../src/services/httpClient.js'
 import { resetRateLimitForTests } from '../src/server/rateLimit.js'
+import { buildProfile } from '../src/services/profile.js'
 
 const CA_NOMINATIM = {
   lat: '37.7749',
@@ -53,6 +54,119 @@ describe('generate cache and error classification', () => {
     expect(secondBody.fromCache).toBe(true)
     expect(secondBody.address.fullAddress).toBe(firstBody.address.fullAddress)
     expect(fetchFn).toHaveBeenCalledTimes(1)
+  })
+
+  it('bypasses excluded cached addresses and grows the cached pool', async () => {
+    const altPayload = {
+      lat: '37.7897',
+      lon: '-122.4014',
+      display_name: '500 Montgomery St, San Francisco, California, United States',
+      address: {
+        country_code: 'us',
+        country: 'United States',
+        state: 'California',
+        city: 'San Francisco',
+        road: 'Montgomery St',
+        house_number: '500',
+        postcode: '94111'
+      }
+    }
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(CA_NOMINATIM), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(altPayload), { status: 200 }))
+
+    const first = await handleRequest(
+      new Request('https://example.com/api/generate?region=US&subregion=CA'),
+      { fetchFn }
+    )
+    const firstBody = await first.json()
+    expect(firstBody.fromCache).toBe(false)
+
+    const second = await handleRequest(
+      new Request(`https://example.com/api/generate?region=US&subregion=CA&exclude=${encodeURIComponent(firstBody.address.fullAddress)}`),
+      { fetchFn }
+    )
+    const secondBody = await second.json()
+    expect(second.status).toBe(200)
+    expect(secondBody.fromCache).toBe(false)
+    expect(secondBody.address.fullAddress).not.toBe(firstBody.address.fullAddress)
+    expect(secondBody.address.fullAddress).toContain('Montgomery St')
+
+    const third = await handleRequest(
+      new Request(`https://example.com/api/generate?region=US&subregion=CA&exclude=${encodeURIComponent(firstBody.address.fullAddress)}`),
+      { fetchFn }
+    )
+    const thirdBody = await third.json()
+    expect(third.status).toBe(200)
+    expect(thirdBody.fromCache).toBe(true)
+    expect(thirdBody.address.fullAddress).toBe(secondBody.address.fullAddress)
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('schedules background cache warming via ctx.waitUntil when pool is small', async () => {
+    const altPayload = {
+      lat: '37.7897',
+      lon: '-122.4014',
+      display_name: '500 Montgomery St, San Francisco, California, United States',
+      address: {
+        country_code: 'us',
+        country: 'United States',
+        state: 'California',
+        city: 'San Francisco',
+        road: 'Montgomery St',
+        house_number: '500',
+        postcode: '94111'
+      }
+    }
+    const fetchFn = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify(CA_NOMINATIM), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(altPayload), { status: 200 }))
+
+    await handleRequest(
+      new Request('https://example.com/api/generate?region=US&subregion=CA'),
+      { fetchFn }
+    )
+
+    const waitPromises = []
+    const ctx = {
+      waitUntil: vi.fn(promise => waitPromises.push(promise))
+    }
+
+    const second = await handleRequest(
+      new Request('https://example.com/api/generate?region=US&subregion=CA'),
+      { fetchFn, ctx }
+    )
+    const secondBody = await second.json()
+    expect(second.status).toBe(200)
+    expect(secondBody.fromCache).toBe(true)
+    expect(ctx.waitUntil).toHaveBeenCalledTimes(1)
+
+    await Promise.all(waitPromises)
+
+    const third = await handleRequest(
+      new Request(`https://example.com/api/generate?region=US&subregion=CA&exclude=${encodeURIComponent(CA_NOMINATIM.address.house_number + ' ' + CA_NOMINATIM.address.road + ', San Francisco, CA 94105, United States')}`),
+      { fetchFn }
+    )
+    const thirdBody = await third.json()
+    expect(thirdBody.fromCache).toBe(true)
+    expect(thirdBody.address.fullAddress).toContain('Montgomery St')
+    expect(fetchFn).toHaveBeenCalledTimes(2)
+  })
+
+  it('generates diverse combinatorial names and avoids the excluded name', () => {
+    const generated = new Set()
+    for (let index = 0; index < 20; index += 1) {
+      const profile = buildProfile({ regionId: 'US_TAX_FREE', subregionId: 'DE' })
+      expect(profile.phoneNational).toMatch(/^\d{10}$/)
+      generated.add(profile.fullNameLatin)
+    }
+
+    expect(generated.size).toBeGreaterThan(8)
+    const [excluded] = [...generated]
+    for (let index = 0; index < 10; index += 1) {
+      const next = buildProfile({ regionId: 'US_TAX_FREE', subregionId: 'DE', excludeName: excluded })
+      expect(next.fullNameLatin).not.toBe(excluded)
+    }
   })
 
   it('bypasses cached coordinates when refresh is requested', async () => {
