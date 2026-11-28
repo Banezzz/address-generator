@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest'
 import {
   US_STATES,
   TAX_FREE_STATE_CODES,
+  UK_AREAS,
+  CA_AREAS,
+  AU_AREAS,
+  DE_AREAS,
   HK_ZONES,
   SG_AREAS,
   JP_AREAS,
@@ -11,6 +15,8 @@ import {
   KR_AREAS,
   IN_AREAS,
   TR_AREAS,
+  BR_AREAS,
+  NG_AREAS,
   REGION_CONFIGS,
   REGION_MAP,
   US_STATE_MAP,
@@ -81,11 +87,20 @@ describe('Region configs', () => {
   it('TR_AREAS should have 5 areas', () => {
     expect(TR_AREAS).toHaveLength(5)
   })
+
+  it('UK_AREAS, CA_AREAS, AU_AREAS, DE_AREAS, BR_AREAS, and NG_AREAS should have expected counts', () => {
+    expect(UK_AREAS).toHaveLength(5)
+    expect(CA_AREAS).toHaveLength(5)
+    expect(AU_AREAS).toHaveLength(5)
+    expect(DE_AREAS).toHaveLength(5)
+    expect(BR_AREAS).toHaveLength(5)
+    expect(NG_AREAS).toHaveLength(4)
+  })
 })
 
 describe('REGION_CONFIGS', () => {
-  it('should have 11 regions', () => {
-    expect(REGION_CONFIGS).toHaveLength(11)
+  it('should have 17 regions', () => {
+    expect(REGION_CONFIGS).toHaveLength(17)
   })
 
   it('should have required properties', () => {
@@ -101,9 +116,9 @@ describe('REGION_CONFIGS', () => {
 })
 
 describe('REGION_MAP', () => {
-  it('should be a Map with 11 entries', () => {
+  it('should be a Map with 17 entries', () => {
     expect(REGION_MAP).toBeInstanceOf(Map)
-    expect(REGION_MAP.size).toBe(11)
+    expect(REGION_MAP.size).toBe(17)
   })
 
   it('should contain US config', () => {
@@ -139,7 +154,7 @@ describe('getRegionConfig', () => {
 describe('getRegionOptions', () => {
   it('should return all region configs', () => {
     const options = getRegionOptions()
-    expect(options).toHaveLength(11)
+    expect(options).toHaveLength(17)
   })
 })
 

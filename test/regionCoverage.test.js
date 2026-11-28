@@ -11,6 +11,10 @@ describe('region coverage', () => {
     expect(REGION_CONFIGS.map(region => region.id)).toEqual([
       'US',
       'US_TAX_FREE',
+      'UK',
+      'CA',
+      'AU',
+      'DE',
       'HK',
       'SG',
       'JP',
@@ -19,7 +23,9 @@ describe('region coverage', () => {
       'VN',
       'KR',
       'IN',
-      'TR'
+      'TR',
+      'BR',
+      'NG'
     ])
 
     for (const region of REGION_CONFIGS) {

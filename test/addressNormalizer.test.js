@@ -330,6 +330,65 @@ describe('normalizeGeocodeResult', () => {
     expect(result.admin).toBe('Tokyo')
     expect(result.fullAddress).toBe('Jingu-dori Street, Shibuya, Tokyo 150-0043, Japan')
   })
+
+  it('formats German street-first house numbers and ASCII equivalents', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'DE',
+      regionConfig: getRegionConfig('DE'),
+      subregionId: 'BERLIN',
+      location: { lat: 52.5244, lng: 13.3892 },
+      stage: 'strict',
+      data: {
+        lat: '52.5244',
+        lon: '13.3892',
+        display_name: '123, Friedrichstraße, Mitte, Berlin, 10117, Germany',
+        address: {
+          country_code: 'de',
+          country: 'Germany',
+          city: 'Berlin',
+          suburb: 'Mitte',
+          state: 'Berlin',
+          road: 'Friedrichstraße',
+          house_number: '123',
+          postcode: '10117'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.street).toBe('Friedrichstraße 123')
+    expect(result.streetAscii).toBe('Friedrichstrasse 123')
+    expect(result.fullAddress).toBe('Friedrichstraße 123, 10117 Berlin, Germany')
+    expect(result.fullAddressAscii).toBe('Friedrichstrasse 123, 10117 Berlin, Germany')
+    expect(result.addressLine2).toMatch(/^\d+\. OG$/)
+  })
+
+  it('supplies official NIPOST urban postcode fallback when OSM Nigeria omits postcode', () => {
+    const result = normalizeGeocodeResult({
+      regionId: 'NG',
+      regionConfig: getRegionConfig('NG'),
+      subregionId: 'LAGOS',
+      location: { lat: 6.4281, lng: 3.4219 },
+      stage: 'strict',
+      data: {
+        lat: '6.4281',
+        lon: '3.4219',
+        display_name: 'Adeola Odeku Street, Victoria Island, Lagos, Lagos State, Nigeria',
+        address: {
+          country_code: 'ng',
+          country: 'Nigeria',
+          city: 'Lagos',
+          suburb: 'Victoria Island',
+          state: 'Lagos State',
+          road: 'Adeola Odeku Street'
+        }
+      }
+    })
+
+    expect(result).not.toBeNull()
+    expect(result.postalCode).toBe('101241')
+    expect(result.fullAddress).toContain('101241')
+  })
 })
 
 describe('formatAddressByRegion', () => {

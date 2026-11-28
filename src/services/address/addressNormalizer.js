@@ -26,7 +26,7 @@ export function normalizeGeocodeResult ({
     return null
   }
 
-  if (!isValidAddress(region, address, stage)) {
+  if (!isValidAddress(region, address, stage, subregionId, data)) {
     return null
   }
 
@@ -34,7 +34,7 @@ export function normalizeGeocodeResult ({
   const locality = region.resolveLocality(address)
   const district = region.resolveDistrict(address)
   const admin = region.resolveAdmin(address, subregionId)
-  const postalCode = region.resolvePostalCode(address)
+  const postalCode = region.resolvePostalCode(address, subregionId)
   const rawCountry = pickFirst(address.country, regionConfig.label)
   const country = (regionId === 'HK' && rawCountry === 'China')
     ? 'Hong Kong'
@@ -154,12 +154,12 @@ function buildAddressLine2 (regionId, seed) {
     : `Suite ${((seed % 8) + 2) * 100 + (seed % 15) + 1}`
 }
 
-function isValidAddress (region, address, stage) {
-  const street = region.resolveStreet(address, stage)
+function isValidAddress (region, address, stage, subregionId = '', data = {}) {
+  const street = region.resolveStreet(address, stage, data)
   const locality = region.resolveLocality(address)
   const district = region.resolveDistrict(address)
-  const admin = region.resolveAdmin(address)
-  const postal = region.resolvePostalCode(address)
+  const admin = region.resolveAdmin(address, subregionId)
+  const postal = region.resolvePostalCode(address, subregionId)
 
   return region.isValid({
     street,

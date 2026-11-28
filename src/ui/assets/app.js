@@ -15,15 +15,21 @@ const DEFAULT_PRESETS = [
   { regionId: 'US', subregionId: '', label: '美国' },
   { regionId: 'US_TAX_FREE', subregionId: 'DE', label: '免税州 DE' },
   { regionId: 'US_TAX_FREE', subregionId: 'OR', label: '免税州 OR' },
-  { regionId: 'TR', subregionId: '', label: '土耳其' },
-  { regionId: 'IN', subregionId: '', label: '印度' },
+  { regionId: 'UK', subregionId: '', label: '英国' },
+  { regionId: 'CA', subregionId: '', label: '加拿大' },
+  { regionId: 'DE', subregionId: '', label: '德国' },
+  { regionId: 'AU', subregionId: '', label: '澳大利亚' },
   { regionId: 'HK', subregionId: '', label: '香港' },
   { regionId: 'SG', subregionId: '', label: '新加坡' },
   { regionId: 'JP', subregionId: '', label: '日本' },
   { regionId: 'KR', subregionId: '', label: '韩国' },
+  { regionId: 'TR', subregionId: '', label: '土耳其' },
   { regionId: 'TW', subregionId: '', label: '台湾' },
   { regionId: 'TH', subregionId: '', label: '泰国' },
-  { regionId: 'VN', subregionId: '', label: '越南' }
+  { regionId: 'VN', subregionId: '', label: '越南' },
+  { regionId: 'IN', subregionId: '', label: '印度' },
+  { regionId: 'BR', subregionId: '', label: '巴西' },
+  { regionId: 'NG', subregionId: '', label: '尼日利亚' }
 ];
 
 const payload = readPayload();
