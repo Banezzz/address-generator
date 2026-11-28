@@ -1,5 +1,9 @@
 import { defaultRandom, randomIndex } from '../services/formatters.js'
 import {
+  AU_AREAS,
+  BR_AREAS,
+  CA_AREAS,
+  DE_AREAS,
   getRegion,
   hasRegion,
   HK_ZONES,
@@ -7,27 +11,35 @@ import {
   JP_AREAS,
   KR_AREAS,
   listRegions,
+  NG_AREAS,
   SG_AREAS,
   TAX_FREE_STATE_CODES,
   TH_AREAS,
   toPublicConfig,
   TR_AREAS,
   TW_AREAS,
+  UK_AREAS,
   US_STATE_MAP,
   US_STATES,
   VN_AREAS
 } from '../regions/index.js'
 
 export {
+  AU_AREAS,
+  BR_AREAS,
+  CA_AREAS,
+  DE_AREAS,
   HK_ZONES,
   IN_AREAS,
   JP_AREAS,
   KR_AREAS,
+  NG_AREAS,
   SG_AREAS,
   TAX_FREE_STATE_CODES,
   TH_AREAS,
   TR_AREAS,
   TW_AREAS,
+  UK_AREAS,
   US_STATE_MAP,
   US_STATES,
   VN_AREAS

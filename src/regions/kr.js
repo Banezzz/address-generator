@@ -1,4 +1,4 @@
-import { joinNonEmpty } from '../services/formatters.js'
+import { joinNonEmpty, randomIndex } from '../services/formatters.js'
 import { matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 import { KR_FAMILY_NAMES, KR_GIVEN_NAMES } from './names/kr.js'
 
@@ -84,10 +84,10 @@ export const region = {
   givenNames: KR_GIVEN_NAMES,
   familyNames: KR_FAMILY_NAMES,
   phonePrefixes: {
-    SEOUL: ['2'],
-    BUSAN: ['51'],
-    INCHEON: ['32'],
-    DAEGU: ['53']
+    SEOUL: ['10'],
+    BUSAN: ['10'],
+    INCHEON: ['10'],
+    DAEGU: ['10']
   },
   jitter: 0.015,
   timeoutMs: 25000,
@@ -165,20 +165,20 @@ export const region = {
     return `${person.latinGiven} ${person.latinFamily}`
   },
 
-  buildPhone (subregionId) {
-    const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = pick(prefixes)
+  buildPhone (subregionId, randomFn) {
+    const prefixes = this.phonePrefixes[subregionId] || ['10']
+    const prefix = pick(prefixes, randomFn)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const mid = prefix.length === 1 ? randomDigits(4) : randomDigits(3)
-    const tail = randomDigits(4)
+    const mid = `${2 + randomIndex(8, randomFn)}${randomDigits(3, randomFn)}`
+    const tail = randomDigits(4, randomFn)
     const phone = `+82 ${prefix}-${mid}-${tail}`
 
     return {
-      prefix,
+      prefix: `0${prefix}`,
       callingCode: '+82',
       national: `0${prefix}${mid}${tail}`,
       phone,
-      explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
+      explanation: `Uses 11-digit Korean 010 mobile numbers accepted across ${areaLabel} sign-up forms.`
     }
   }
 }

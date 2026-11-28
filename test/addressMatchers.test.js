@@ -170,4 +170,31 @@ describe('matchesSelectedSubregion', () => {
       }
     })).toBe(false)
   })
+
+  it('matches Canadian provinces and German umlaut cities accurately', () => {
+    expect(matchesSelectedSubregion({
+      regionId: 'CA',
+      subregionId: 'QC',
+      address: {
+        city: 'Montréal',
+        state: 'Québec',
+        'ISO3166-2-lvl4': 'CA-QC'
+      },
+      data: {
+        display_name: 'Rue Sainte-Catherine, Montréal, Québec, Canada'
+      }
+    })).toBe(true)
+
+    expect(matchesSelectedSubregion({
+      regionId: 'DE',
+      subregionId: 'MUNICH',
+      address: {
+        city: 'München',
+        state: 'Bayern'
+      },
+      data: {
+        display_name: 'Leopoldstraße 42, Schwabing, München, Bayern, Deutschland'
+      }
+    })).toBe(true)
+  })
 })

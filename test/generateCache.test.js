@@ -170,8 +170,23 @@ describe('generate cache and error classification', () => {
     for (let index = 0; index < 20; index += 1) {
       const profile = buildProfile({ regionId: 'US_TAX_FREE', subregionId: 'DE' })
       expect(profile.phoneNational).toMatch(/^\d{10}$/)
+      const exchange = profile.phoneNational.slice(3, 6)
+      expect(exchange).not.toBe('555')
+      expect(exchange.endsWith('11')).toBe(false)
+      expect(profile.birthDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
       generated.add(profile.fullNameLatin)
     }
+
+    const jpProfile = buildProfile({ regionId: 'JP', subregionId: 'TOKYO' })
+    expect(jpProfile.phoneNational).toMatch(/^0(70|80|90)\d{8}$/)
+    const krProfile = buildProfile({ regionId: 'KR', subregionId: 'SEOUL' })
+    expect(krProfile.phoneNational).toMatch(/^010\d{8}$/)
+    const twProfile = buildProfile({ regionId: 'TW', subregionId: 'TAIPEI' })
+    expect(twProfile.phoneNational).toMatch(/^09\d{8}$/)
+    const thProfile = buildProfile({ regionId: 'TH', subregionId: 'BANGKOK' })
+    expect(thProfile.phoneNational).toMatch(/^0(6|8|9)\d{8}$/)
+    const vnProfile = buildProfile({ regionId: 'VN', subregionId: 'HCMC' })
+    expect(vnProfile.phoneNational).toMatch(/^0(3|7|8|9)\d{8}$/)
 
     expect(generated.size).toBeGreaterThan(8)
     const [excluded] = [...generated]
@@ -272,6 +287,44 @@ describe('generate cache and error classification', () => {
     )
     expect(pageBlocked.status).toBe(429)
     expect(await pageBlocked.text()).toContain('请求太频繁')
+  })
+
+  it('skips KV writes below kvThreshold and syncs isolate buckets above threshold', async () => {
+    const kvStore = new Map([
+      ['rl:gen:203.0.113.9', JSON.stringify({ otherIsolate: Array.from({ length: 12 }, () => Date.now()) })]
+    ])
+    const env = {
+      ADDRESS_CACHE: {
+        get: vi.fn(async (key, type) => {
+          const raw = kvStore.get(key)
+          if (!raw) return null
+          return type === 'json' ? JSON.parse(raw) : raw
+        }),
+        put: vi.fn(async (key, value) => {
+          kvStore.set(key, value)
+        })
+      }
+    }
+    const fetchFn = nominatimFetch()
+
+    for (let i = 0; i < 12; i += 1) {
+      const res = await handleRequest(new Request('https://example.com/api/generate?region=US&subregion=CA', {
+        headers: { 'cf-connecting-ip': '203.0.113.9' }
+      }), { env, fetchFn })
+      expect(res.status).toBe(200)
+    }
+
+    // Only address cache reads/writes happened; zero rl:gen KV writes below threshold (12)
+    const rlPutsBefore = env.ADDRESS_CACHE.put.mock.calls.filter(([key]) => key.startsWith('rl:'))
+    expect(rlPutsBefore).toHaveLength(0)
+
+    // 13th local hit crosses kvThreshold (12) and merges with 12 hits from otherIsolate => 25 > 24 => 429
+    const thirteenth = await handleRequest(new Request('https://example.com/api/generate?region=US&subregion=CA', {
+      headers: { 'cf-connecting-ip': '203.0.113.9' }
+    }), { env, fetchFn })
+    expect(thirteenth.status).toBe(429)
+    const rlPutsAfter = env.ADDRESS_CACHE.put.mock.calls.filter(([key]) => key.startsWith('rl:'))
+    expect(rlPutsAfter).toHaveLength(1)
   })
 
   it('avoids repeating addresses and name components across SSR and API ag_seen cookie requests', async () => {

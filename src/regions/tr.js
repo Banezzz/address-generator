@@ -1,4 +1,4 @@
-import { getHouseNumber, getRoad, joinNonEmpty, pickFirst } from '../services/formatters.js'
+import { getHouseNumber, getRoad, joinNonEmpty, pickFirst, randomIndex } from '../services/formatters.js'
 import { matchesKeywords, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
 import { TR_FAMILY_NAMES, TR_GIVEN_NAMES } from './names/tr.js'
 
@@ -209,13 +209,13 @@ export const region = {
     return `${person.latinGiven} ${person.latinFamily}`.trim()
   },
 
-  buildPhone (subregionId) {
+  buildPhone (subregionId, randomFn) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = pick(prefixes)
+    const prefix = pick(prefixes, randomFn)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const d3 = randomDigits(3)
-    const d2a = randomDigits(2)
-    const d2b = randomDigits(2)
+    const d3 = `${2 + randomIndex(8, randomFn)}${randomDigits(2, randomFn)}`
+    const d2a = randomDigits(2, randomFn)
+    const d2b = randomDigits(2, randomFn)
     const phone = `+90 ${prefix} ${d3} ${d2a} ${d2b}`
 
     return {

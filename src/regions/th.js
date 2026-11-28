@@ -91,10 +91,10 @@ export const region = {
   givenNames: TH_GIVEN_NAMES,
   familyNames: TH_FAMILY_NAMES,
   phonePrefixes: {
-    BANGKOK: ['2'],
-    CHIANG_MAI: ['53'],
-    PHUKET: ['76'],
-    CHONBURI: ['38']
+    BANGKOK: ['61', '62', '63', '65', '81', '82', '84', '86', '88', '89', '91', '92', '94', '95', '98'],
+    CHIANG_MAI: ['61', '62', '63', '65', '81', '82', '84', '86', '88', '89', '91', '92', '94', '95', '98'],
+    PHUKET: ['61', '62', '63', '65', '81', '82', '84', '86', '88', '89', '91', '92', '94', '95', '98'],
+    CHONBURI: ['61', '62', '63', '65', '81', '82', '84', '86', '88', '89', '91', '92', '94', '95', '98']
   },
   jitter: 0.018,
   timeoutMs: 25000,
@@ -197,20 +197,20 @@ export const region = {
     return `${person.latinGiven} ${person.latinFamily}`
   },
 
-  buildPhone (subregionId) {
+  buildPhone (subregionId, randomFn) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = pick(prefixes)
+    const prefix = pick(prefixes, randomFn)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const mid = randomDigits(3)
-    const tail = prefix.length === 1 ? randomDigits(4) : randomDigits(3)
+    const mid = randomDigits(3, randomFn)
+    const tail = randomDigits(4, randomFn)
     const phone = `+66 ${prefix} ${mid} ${tail}`
 
     return {
-      prefix,
+      prefix: `0${prefix}`,
       callingCode: '+66',
       national: `0${prefix}${mid}${tail}`,
       phone,
-      explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${areaLabel} so phone numbers look authentic in sign-up forms.`
+      explanation: `Uses 10-digit Thai mobile prefixes (06X/08X/09X) accepted across ${areaLabel} sign-up forms.`
     }
   }
 }

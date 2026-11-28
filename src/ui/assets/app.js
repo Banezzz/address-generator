@@ -15,15 +15,21 @@ const DEFAULT_PRESETS = [
   { regionId: 'US', subregionId: '', label: '美国' },
   { regionId: 'US_TAX_FREE', subregionId: 'DE', label: '免税州 DE' },
   { regionId: 'US_TAX_FREE', subregionId: 'OR', label: '免税州 OR' },
-  { regionId: 'TR', subregionId: '', label: '土耳其' },
-  { regionId: 'IN', subregionId: '', label: '印度' },
+  { regionId: 'UK', subregionId: '', label: '英国' },
+  { regionId: 'CA', subregionId: '', label: '加拿大' },
+  { regionId: 'DE', subregionId: '', label: '德国' },
+  { regionId: 'AU', subregionId: '', label: '澳大利亚' },
   { regionId: 'HK', subregionId: '', label: '香港' },
   { regionId: 'SG', subregionId: '', label: '新加坡' },
   { regionId: 'JP', subregionId: '', label: '日本' },
   { regionId: 'KR', subregionId: '', label: '韩国' },
+  { regionId: 'TR', subregionId: '', label: '土耳其' },
   { regionId: 'TW', subregionId: '', label: '台湾' },
   { regionId: 'TH', subregionId: '', label: '泰国' },
-  { regionId: 'VN', subregionId: '', label: '越南' }
+  { regionId: 'VN', subregionId: '', label: '越南' },
+  { regionId: 'IN', subregionId: '', label: '印度' },
+  { regionId: 'BR', subregionId: '', label: '巴西' },
+  { regionId: 'NG', subregionId: '', label: '尼日利亚' }
 ];
 
 const payload = readPayload();
@@ -1145,11 +1151,24 @@ function buildIdentityRows(profile, emailEntry, activeInbox) {
     mono: true
   };
 
+  var birthRows = profile.birthDate
+    ? [{
+        label: '生日',
+        value: profile.birthDate,
+        secondary: null,
+        chipValue: profile.birthDateAlt || '',
+        chipLabel: profile.birthDateAlt || '',
+        chipCopyLabel: '生日',
+        mono: true
+      }]
+    : [];
+
   return [
     { label: '姓', value: profile.familyNameNative, secondary: profile.familyNameLatin },
     { label: '名', value: profile.givenNameNative, secondary: profile.givenNameLatin }
   ].concat(nameRows, [
-    { label: '性别', value: profile.gender, secondary: null },
+    { label: '性别', value: profile.gender, secondary: null }
+  ], birthRows, [
     {
       label: '电话',
       value: profile.phone,
@@ -1171,16 +1190,63 @@ function buildAddressRows(data) {
     : null;
   var regionDisplay = (data.regionNativeLabel || regionConfig.nativeLabel || data.regionLabel || regionConfig.label || '') +
     ' · ' + formatRegionCodeClient(data.regionId);
+  var hasNumberUpgrade = Boolean(address.streetWithNumber && address.streetWithNumber !== address.street);
+  var numberedStreetChip = hasNumberUpgrade
+    ? (address.streetWithNumberAscii || address.streetWithNumber)
+    : '';
+  var asciiStreetChip = !hasNumberUpgrade && address.streetAscii && address.streetAscii !== address.street
+    ? address.streetAscii
+    : '';
+  var line2Rows = address.addressLine2
+    ? [{ label: '单元 / 楼层', value: address.addressLine2, secondary: '可选 · Line 2', mono: true }]
+    : [];
+  var asciiCityChip = address.cityAscii && address.cityAscii !== address.city ? address.cityAscii : '';
+  var compactPostalChip = address.postalCodeCompact && address.postalCodeCompact !== address.postalCode
+    ? address.postalCodeCompact
+    : '';
+  var asciiFullChip = address.fullAddressAscii && address.fullAddressAscii !== address.fullAddress
+    ? address.fullAddressAscii
+    : '';
 
   return [
-    { label: '街道', value: address.street, secondary: null },
-    { label: '城市', value: address.city, secondary: districtHint },
+    {
+      label: '街道',
+      value: address.street,
+      secondary: null,
+      chipValue: numberedStreetChip || asciiStreetChip,
+      chipLabel: numberedStreetChip ? ('补门牌 ' + numberedStreetChip) : (asciiStreetChip ? 'ASCII 街道' : ''),
+      chipCopyLabel: numberedStreetChip ? '含门牌街道' : 'ASCII 街道'
+    }
+  ].concat(line2Rows, [
+    {
+      label: '城市',
+      value: address.city,
+      secondary: districtHint,
+      chipValue: asciiCityChip,
+      chipLabel: asciiCityChip ? ('ASCII ' + asciiCityChip) : '',
+      chipCopyLabel: 'ASCII 城市'
+    },
     { label: regionConfig.adminLabelNative || regionConfig.adminLabel || '州/省', value: address.admin, secondary: null },
-    { label: regionConfig.postalLabelNative || regionConfig.postalLabel || '邮编', value: address.postalCode, secondary: null, mono: true },
+    {
+      label: regionConfig.postalLabelNative || regionConfig.postalLabel || '邮编',
+      value: address.postalCode,
+      secondary: null,
+      chipValue: compactPostalChip,
+      chipLabel: compactPostalChip ? ('纯字符 ' + compactPostalChip) : '',
+      chipCopyLabel: '纯字符邮编',
+      mono: true
+    },
     { label: '地区', value: regionDisplay, secondary: null },
-    { label: '完整地址', value: address.fullAddress, secondary: null },
+    {
+      label: '完整地址',
+      value: address.fullAddress,
+      secondary: null,
+      chipValue: asciiFullChip,
+      chipLabel: asciiFullChip ? 'ASCII 地址' : '',
+      chipCopyLabel: 'ASCII 完整地址'
+    },
     { label: '经纬度', value: address.coordinates, secondary: address.sourceLabel, mono: true }
-  ];
+  ]);
 }
 
 function renderClientInfoRow(row) {
@@ -1258,6 +1324,9 @@ function copyIdentityPack() {
   }
   if (profile.fullNameLatin) {
     lines.push(profile.fullNameLatin);
+  }
+  if (profile.birthDate) {
+    lines.push(profile.birthDate);
   }
   if (profile.phone) {
     lines.push(profile.phone);

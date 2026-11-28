@@ -1,4 +1,4 @@
-import { getShortLabel, joinNonEmpty } from '../services/formatters.js'
+import { getShortLabel, joinNonEmpty, randomIndex } from '../services/formatters.js'
 import { amenityName, matchCountryCode, matchesKeywords, pick, pickLatinFirst, randomDigits, resolveDefaultStreet } from './helpers.js'
 import { HK_FAMILY_NAMES, HK_GIVEN_NAMES } from './names/hk.js'
 
@@ -189,12 +189,12 @@ export const region = {
     return `${person.latinGiven} ${person.latinFamily}`
   },
 
-  buildPhone (subregionId) {
+  buildPhone (subregionId, randomFn) {
     const prefixes = this.phonePrefixes[subregionId] || Object.values(this.phonePrefixes).flat()
-    const prefix = pick(prefixes)
+    const prefix = pick(prefixes, randomFn)
     const areaLabel = this.subregions.find(option => option.id === subregionId)?.label?.split('/')[0]?.trim() || subregionId
-    const part1 = `${prefix}${randomDigits(3)}`
-    const part2 = randomDigits(4)
+    const part1 = `${prefix}${1 + randomIndex(8, randomFn)}${randomDigits(2, randomFn)}`
+    const part2 = randomDigits(4, randomFn)
     const phone = `+852 ${part1} ${part2}`
 
     return {

@@ -98,7 +98,8 @@ describe('handleRequest', () => {
     expect(body.subregionId).toBe('CA')
     expect(body.address.fullAddress).toContain('Market St')
     expect(body.profile.phone).toMatch(/^\+1/)
-    expect(body.emailEntry.address).toContain('@example.com')
+    expect(body.profile.birthDate).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    expect(body.emailEntry.address).toMatch(/@(gmail\.com|outlook\.com|icloud\.com|proton\.me|yahoo\.com)$/)
     expect(fetchFn).toHaveBeenCalled()
   })
 
@@ -128,4 +129,69 @@ describe('handleRequest', () => {
     expect(hashedCss.status).toBe(200)
     expect(hashedCss.headers.get('cache-control')).toContain('immutable')
   })
+
+  it('blocks cross-origin POST /api/inbox/create and rate-limits excessive inbox creations', async () => {
+    const crossOriginResponse = await handleRequest(new Request('https://example.com/api/inbox/create', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://evil.example.net'
+      },
+      body: JSON.stringify({ hint: 'test' })
+    }))
+    const crossOriginBody = await crossOriginResponse.json()
+    expect(crossOriginResponse.status).toBe(403)
+    expect(crossOriginBody.error.code).toBe('forbidden')
+
+    const crossSiteFetch = await handleRequest(new Request('https://example.com/api/inbox/create', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Sec-Fetch-Site': 'cross-site'
+      },
+      body: JSON.stringify({ hint: 'test' })
+    }))
+    expect(crossSiteFetch.status).toBe(403)
+
+    const fetchFn = vi.fn(url => {
+      if (url === 'https://api.mail.tm/domains') {
+        return Promise.resolve(new Response(JSON.stringify({
+          'hydra:member': [{ domain: 'active.mail.tm', isActive: true, isPrivate: false }]
+        }), { status: 200 }))
+      }
+      if (url === 'https://api.mail.tm/accounts') {
+        return Promise.resolve(new Response(JSON.stringify({ id: 'acc_1' }), { status: 201 }))
+      }
+      if (url === 'https://api.mail.tm/token') {
+        return Promise.resolve(new Response(JSON.stringify({ token: 'tok_1' }), { status: 200 }))
+      }
+      return Promise.resolve(new Response('{}', { status: 200 }))
+    })
+
+    for (let i = 0; i < 6; i += 1) {
+      const okRes = await handleRequest(new Request('https://example.com/api/inbox/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://example.com',
+          'cf-connecting-ip': '198.51.100.25'
+        },
+        body: JSON.stringify({ hint: 'claire' })
+      }), { fetchFn })
+      expect(okRes.status).toBe(200)
+    }
+
+    const limitedRes = await handleRequest(new Request('https://example.com/api/inbox/create', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://example.com',
+        'cf-connecting-ip': '198.51.100.25'
+      },
+      body: JSON.stringify({ hint: 'claire' })
+    }), { fetchFn })
+    const limitedBody = await limitedRes.json()
+    expect(limitedRes.status).toBe(429)
+    expect(limitedBody.error.code).toBe('rate_limit')
+  }, 15000)
 })

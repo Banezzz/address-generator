@@ -1,5 +1,5 @@
 import { joinNonEmpty, pickFirst, randomIndex } from '../services/formatters.js'
-import { collectParts, matchCountryCode, normalizeText, pick, randomDigits, resolveDefaultStreet } from './helpers.js'
+import { buildValidNanpExchange, collectParts, matchCountryCode, normalizeText, pick, resolveDefaultStreet } from './helpers.js'
 import { US_FAMILY_NAMES, US_GIVEN_NAMES } from './names/us.js'
 import { TAX_FREE_STATE_CODES, US_AREA_CODES, US_STATE_COORDINATES, US_STATES } from './usData.js'
 
@@ -130,12 +130,12 @@ export const region = {
     return `${person.given || person.latinGiven} ${person.family || person.latinFamily}`
   },
 
-  buildPhone (subregionId) {
+  buildPhone (subregionId, randomFn) {
     const prefixes = US_AREA_CODES[subregionId] || ['202']
-    const prefix = pick(prefixes)
+    const prefix = pick(prefixes, randomFn)
     const stateName = US_STATE_MAP.get(subregionId)?.full || subregionId
-    const exchange = String(200 + randomIndex(700)).padStart(3, '0')
-    const line = randomDigits(4)
+    const exchange = buildValidNanpExchange(randomFn)
+    const line = String(1000 + randomIndex(8990, randomFn))
     const phone = `+1 (${prefix}) ${exchange}-${line}`
 
     return {
@@ -143,7 +143,7 @@ export const region = {
       callingCode: '+1',
       national: `${prefix}${exchange}${line}`,
       phone,
-      explanation: `Do the phone numbers match the region? Yes. We choose prefixes from ${stateName} so phone numbers look authentic in sign-up forms.`
+      explanation: `Do the phone numbers match the region? Yes. We choose valid NANP prefixes from ${stateName} avoiding reserved 555/N11 exchanges.`
     }
   }
 }

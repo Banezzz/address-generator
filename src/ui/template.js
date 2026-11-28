@@ -7,15 +7,15 @@ const QUICK_PRESETS = [
   { id: 'US', subregion: '', label: '美国' },
   { id: 'US_TAX_FREE', subregion: 'DE', label: '免税州 DE' },
   { id: 'US_TAX_FREE', subregion: 'OR', label: '免税州 OR' },
-  { id: 'TR', subregion: '', label: '土耳其' },
-  { id: 'IN', subregion: '', label: '印度' },
+  { id: 'UK', subregion: '', label: '英国' },
+  { id: 'CA', subregion: '', label: '加拿大' },
+  { id: 'DE', subregion: '', label: '德国' },
+  { id: 'AU', subregion: '', label: '澳大利亚' },
   { id: 'HK', subregion: '', label: '香港' },
   { id: 'SG', subregion: '', label: '新加坡' },
   { id: 'JP', subregion: '', label: '日本' },
   { id: 'KR', subregion: '', label: '韩国' },
-  { id: 'TW', subregion: '', label: '台湾' },
-  { id: 'TH', subregion: '', label: '泰国' },
-  { id: 'VN', subregion: '', label: '越南' }
+  { id: 'TR', subregion: '', label: '土耳其' }
 ]
 
 const FAVICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='5' fill='%23f4f4f6' stroke='none'/%3E%3Cpath d='M12 20s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z'/%3E%3Ccircle cx='12' cy='10' r='2'/%3E%3C/svg%3E"
@@ -224,12 +224,24 @@ function buildServerIdentityRows (profile, emailEntry) {
       ]
 
   const nationalDigits = profile.phoneNational || ''
+  const birthRows = profile.birthDate
+    ? [{
+        label: '生日',
+        value: profile.birthDate,
+        secondary: null,
+        chipValue: profile.birthDateAlt || '',
+        chipLabel: profile.birthDateAlt || '',
+        chipCopyLabel: '生日',
+        mono: true
+      }]
+    : []
 
   return [
     { label: '姓', value: profile.familyNameNative, secondary: profile.familyNameLatin },
     { label: '名', value: profile.givenNameNative, secondary: profile.givenNameLatin },
     ...nameRows,
     { label: '性别', value: profile.gender, secondary: null },
+    ...birthRows,
     {
       label: '电话',
       value: profile.phone,
@@ -255,14 +267,61 @@ function buildServerAddressRows ({ regionConfig, address }) {
     ? address.district
     : null
   const regionDisplay = `${regionConfig.nativeLabel} · ${formatRegionCode(regionConfig.id)}`
+  const hasNumberUpgrade = Boolean(address.streetWithNumber && address.streetWithNumber !== address.street)
+  const numberedStreetChip = hasNumberUpgrade
+    ? (address.streetWithNumberAscii || address.streetWithNumber)
+    : ''
+  const asciiStreetChip = !hasNumberUpgrade && address.streetAscii && address.streetAscii !== address.street
+    ? address.streetAscii
+    : ''
+  const line2Rows = address.addressLine2
+    ? [{ label: '单元 / 楼层', value: address.addressLine2, secondary: '可选 · Line 2', mono: true }]
+    : []
+  const asciiCityChip = address.cityAscii && address.cityAscii !== address.city ? address.cityAscii : ''
+  const compactPostalChip = address.postalCodeCompact && address.postalCodeCompact !== address.postalCode
+    ? address.postalCodeCompact
+    : ''
+  const asciiFullChip = address.fullAddressAscii && address.fullAddressAscii !== address.fullAddress
+    ? address.fullAddressAscii
+    : ''
 
   return [
-    { label: '街道', value: address.street, secondary: null },
-    { label: '城市', value: address.city, secondary: districtHint },
+    {
+      label: '街道',
+      value: address.street,
+      secondary: null,
+      chipValue: numberedStreetChip || asciiStreetChip,
+      chipLabel: numberedStreetChip ? `补门牌 ${numberedStreetChip}` : (asciiStreetChip ? 'ASCII 街道' : ''),
+      chipCopyLabel: numberedStreetChip ? '含门牌街道' : 'ASCII 街道'
+    },
+    ...line2Rows,
+    {
+      label: '城市',
+      value: address.city,
+      secondary: districtHint,
+      chipValue: asciiCityChip,
+      chipLabel: asciiCityChip ? `ASCII ${asciiCityChip}` : '',
+      chipCopyLabel: 'ASCII 城市'
+    },
     { label: regionConfig.adminLabelNative || regionConfig.adminLabel, value: address.admin, secondary: null },
-    { label: regionConfig.postalLabelNative || regionConfig.postalLabel, value: address.postalCode, secondary: null, mono: true },
+    {
+      label: regionConfig.postalLabelNative || regionConfig.postalLabel,
+      value: address.postalCode,
+      secondary: null,
+      chipValue: compactPostalChip,
+      chipLabel: compactPostalChip ? `纯字符 ${compactPostalChip}` : '',
+      chipCopyLabel: '纯字符邮编',
+      mono: true
+    },
     { label: '地区', value: regionDisplay, secondary: null },
-    { label: '完整地址', value: address.fullAddress, secondary: null },
+    {
+      label: '完整地址',
+      value: address.fullAddress,
+      secondary: null,
+      chipValue: asciiFullChip,
+      chipLabel: asciiFullChip ? 'ASCII 地址' : '',
+      chipCopyLabel: 'ASCII 完整地址'
+    },
     { label: '经纬度', value: address.coordinates, secondary: address.sourceLabel, mono: true }
   ]
 }

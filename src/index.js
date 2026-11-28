@@ -1,12 +1,38 @@
 import { handleApiRequest } from './server/apiRouter.js'
 import { handlePageRequest } from './server/pageHandler.js'
 import { cssResponse, javascriptResponse } from './server/response.js'
+import { runScheduledCacheWarm } from './services/cronWarmer.js'
 import { getAssetManifest } from './ui/assets/manifest.js'
 
 export default {
   async fetch (request, env, ctx) {
     return handleRequest(request, { env, ctx })
+  },
+
+  async scheduled (event, env, ctx) {
+    const promise = handleScheduled(event, { env, ctx })
+    if (typeof ctx?.waitUntil === 'function') {
+      ctx.waitUntil(promise)
+    }
+    return promise
   }
+}
+
+export async function handleScheduled (event = {}, {
+  env = {},
+  fetchFn = fetch,
+  maxGeocodeCalls,
+  maxInspections,
+  logger = console
+} = {}) {
+  return runScheduledCacheWarm({
+    env,
+    scheduledTime: event?.scheduledTime ?? Date.now(),
+    fetchFn,
+    maxGeocodeCalls,
+    maxInspections,
+    logger
+  })
 }
 
 export async function handleRequest (request, { env = {}, ctx = {}, fetchFn = fetch } = {}) {
