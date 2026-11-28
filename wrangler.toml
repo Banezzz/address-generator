@@ -11,3 +11,6 @@ custom_domain = true
 [[kv_namespaces]]
 binding = "ADDRESS_CACHE"
 id = "b5cb2f5a22b449ceb0582adfce0c6a74"
+
+[triggers]
+crons = ["*/10 * * * *"]
