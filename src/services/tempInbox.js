@@ -1,12 +1,32 @@
-import { slugify } from './formatters.js'
+import { defaultRandom, randomIndex, slugify } from './formatters.js'
+import { createGuerrillaMailClient } from './guerrillaMailClient.js'
 import { createMailTmClient } from './mailTmClient.js'
+
+const GUERRILLA_PREFIX = 'gm:'
+const MAIL_TM_PREFIX = 'mt:'
 
 export async function createTempInbox ({
   fetchFn,
   hint = 'address-user',
   requestId,
-  randomFn = Math.random
+  randomFn = defaultRandom,
+  logger = console
 }) {
+  try {
+    return await createMailTmInbox({ fetchFn, hint, requestId, randomFn })
+  } catch (mailTmError) {
+    logger?.warn?.('mail.tm inbox creation failed, falling back to Guerrilla Mail', {
+      requestId,
+      message: mailTmError?.message || String(mailTmError),
+      status: mailTmError?.status
+    })
+
+    const guerrilla = createGuerrillaMailClient({ fetchFn, requestId })
+    return guerrilla.createInbox({ hint, randomFn })
+  }
+}
+
+async function createMailTmInbox ({ fetchFn, hint, requestId, randomFn }) {
   const client = createMailTmClient({ fetchFn, requestId })
   const domain = await client.getActiveDomain()
   let lastError = null
@@ -33,7 +53,7 @@ export async function createTempInbox ({
         attributionUrl: 'https://mail.tm',
         address,
         password,
-        token: tokenResponse.token,
+        token: `${MAIL_TM_PREFIX}${tokenResponse.token}`,
         createdAt: new Date().toISOString()
       }
     } catch (error) {
@@ -52,8 +72,16 @@ export async function listTempInboxMessages ({
   token,
   requestId
 }) {
+  if (String(token || '').startsWith(GUERRILLA_PREFIX)) {
+    const guerrilla = createGuerrillaMailClient({ fetchFn, requestId })
+    return guerrilla.listMessages(token.slice(GUERRILLA_PREFIX.length))
+  }
+
+  const rawToken = String(token || '').startsWith(MAIL_TM_PREFIX)
+    ? token.slice(MAIL_TM_PREFIX.length)
+    : token
   const client = createMailTmClient({ fetchFn, requestId })
-  return client.listMessages(token)
+  return client.listMessages(rawToken)
 }
 
 export async function getTempInboxMessage ({
@@ -62,11 +90,19 @@ export async function getTempInboxMessage ({
   messageId,
   requestId
 }) {
+  if (String(token || '').startsWith(GUERRILLA_PREFIX)) {
+    const guerrilla = createGuerrillaMailClient({ fetchFn, requestId })
+    return guerrilla.getMessage(token.slice(GUERRILLA_PREFIX.length), messageId)
+  }
+
+  const rawToken = String(token || '').startsWith(MAIL_TM_PREFIX)
+    ? token.slice(MAIL_TM_PREFIX.length)
+    : token
   const client = createMailTmClient({ fetchFn, requestId })
-  return client.getMessage(token, messageId)
+  return client.getMessage(rawToken, messageId)
 }
 
-function randomToken (length, randomFn = Math.random) {
+function randomToken (length, randomFn = defaultRandom) {
   const alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789'
-  return Array.from({ length }, () => alphabet[Math.floor(randomFn() * alphabet.length)]).join('')
+  return Array.from({ length }, () => alphabet[randomIndex(alphabet.length, randomFn)]).join('')
 }

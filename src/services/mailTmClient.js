@@ -3,6 +3,7 @@ import { mapMailboxDetail, mapMailboxSummary } from './mailboxMapper.js'
 
 const MAIL_TM_API = 'https://api.mail.tm'
 const DOMAIN_CACHE_TTL_MS = 5 * 60 * 1000
+const MAIL_TM_USER_AGENT = 'Mozilla/5.0 (compatible; AddyGenerator/2.0; +https://addygen.banez.de)'
 const MAIL_TM_POLICY = {
   key: 'mail.tm',
   maxConcurrent: 2,
@@ -52,7 +53,7 @@ export function createMailTmClient ({
     }
 
     const data = await requestJson('/domains')
-    const domains = data['hydra:member'] || []
+    const domains = Array.isArray(data) ? data : (data['hydra:member'] || [])
     const domain = domains.find(item => item.isActive && !item.isPrivate)?.domain || domains.find(item => item.isActive)?.domain
 
     if (!domain) {
@@ -69,7 +70,8 @@ export function createMailTmClient ({
       token
     })
 
-    return (data['hydra:member'] || []).map(mapMailboxSummary)
+    const messages = Array.isArray(data) ? data : (data['hydra:member'] || [])
+    return messages.map(mapMailboxSummary)
   }
 
   async function getMessage (token, messageId) {
@@ -91,6 +93,8 @@ export function createMailTmClient ({
       init: {
         method,
         headers: {
+          'User-Agent': MAIL_TM_USER_AGENT,
+          Accept: 'application/ld+json, application/json',
           ...(body ? { 'content-type': 'application/json' } : {}),
           ...(token ? { Authorization: `Bearer ${token}` } : {})
         },

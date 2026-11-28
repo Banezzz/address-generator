@@ -1,3 +1,5 @@
+import { htmlToPlainText } from './formatters.js'
+
 export function mapMailboxSummary (message) {
   return {
     id: message.id,
@@ -28,9 +30,17 @@ function resolveMessageBody (message) {
     return message.text.join('\n\n')
   }
 
-  if (Array.isArray(message.html)) {
-    return message.html.join('\n\n')
+  if (message.text) {
+    return message.text
   }
 
-  return message.text || message.html || message.intro || ''
+  if (Array.isArray(message.html)) {
+    return htmlToPlainText(message.html.join('\n\n'))
+  }
+
+  if (message.html) {
+    return htmlToPlainText(message.html)
+  }
+
+  return message.intro || ''
 }
