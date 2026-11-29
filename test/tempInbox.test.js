@@ -139,4 +139,19 @@ describe('tempInbox', () => {
     const detail = await getTempInboxMessage({ fetchFn, token: inbox.token, messageId: '42', requestId: 'req_gm' })
     expect(detail.body).toBe('Your OTP is 849201.')
   })
+
+  it('rejects path traversal or malformed messageIds in mailTmClient', async () => {
+    const fetchFn = vi.fn()
+    const client = createMailTmClient({ fetchFn })
+
+    await expect(client.getMessage('tok_1', '../accounts')).rejects.toMatchObject({
+      code: 'bad_request',
+      status: 400
+    })
+    await expect(client.getMessage('tok_1', 'abc/def?x=1')).rejects.toMatchObject({
+      code: 'bad_request',
+      status: 400
+    })
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
 })

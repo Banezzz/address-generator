@@ -6,10 +6,17 @@ import { buildEmailEntry } from './email.js'
 import { GenerateError } from './address/errors.js'
 import { buildProfile } from './profile.js'
 
+export const FORCE_REFRESH_RATE_LIMIT = {
+  bucket: 'gen-refresh',
+  limit: 3,
+  kvThreshold: 1
+}
+
 export function readGenerateOptions (url) {
   const regionId = url.searchParams.get('region') || ''
   const subregionId = url.searchParams.get('subregion') || ''
-  const forceRefresh = url.searchParams.has('refresh')
+  const refreshParam = url.searchParams.get('refresh')
+  const forceRefresh = url.searchParams.has('refresh') && refreshParam !== '0' && refreshParam !== 'false'
   const clientId = normalizeClientId(url.searchParams.get('cid') || '')
   const excludeNames = url.searchParams
     .getAll('excludeName')

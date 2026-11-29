@@ -1,7 +1,13 @@
+import { GenerateError } from './address/errors.js'
 import { createHttpClient } from './httpClient.js'
 import { mapMailboxDetail, mapMailboxSummary } from './mailboxMapper.js'
 
 const MAIL_TM_API = 'https://api.mail.tm'
+const MESSAGE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+
+export function isValidInboxMessageId (messageId) {
+  return typeof messageId === 'string' && MESSAGE_ID_PATTERN.test(messageId.trim())
+}
 const DOMAIN_CACHE_TTL_MS = 5 * 60 * 1000
 const MAIL_TM_USER_AGENT = 'Mozilla/5.0 (compatible; AddyGenerator/2.0; +https://addygen.banez.de)'
 const MAIL_TM_POLICY = {
@@ -75,7 +81,12 @@ export function createMailTmClient ({
   }
 
   async function getMessage (token, messageId) {
-    const message = await requestJson(`/messages/${messageId}`, {
+    const safeId = typeof messageId === 'string' ? messageId.trim() : String(messageId ?? '').trim()
+    if (!isValidInboxMessageId(safeId)) {
+      throw new GenerateError('bad_request', 'Invalid message id', { status: 400 })
+    }
+
+    const message = await requestJson(`/messages/${encodeURIComponent(safeId)}`, {
       token
     })
 

@@ -1,4 +1,5 @@
-import { buildGeneratedResult, readGenerateOptions } from '../../services/generateResult.js'
+import { hasRegion } from '../../regions/index.js'
+import { FORCE_REFRESH_RATE_LIMIT, buildGeneratedResult, readGenerateOptions } from '../../services/generateResult.js'
 import { resolveAddressShard } from '../../services/address/addressCache.js'
 import { GenerateError } from '../../services/address/errors.js'
 import { readClientIp } from '../clientIp.js'
@@ -7,16 +8,6 @@ import { consumeGenerateRateLimit } from '../rateLimit.js'
 import { buildSeenSetCookie, parseSeenCookie, resolveRequestClientContext } from '../seenCookie.js'
 
 export async function handleGenerate (context) {
-  const rate = await consumeGenerateRateLimit(context.env, readClientIp(context.request))
-  if (!rate.allowed) {
-    throw new GenerateError('rate_limit', 'Too many generate requests. Try again in a minute.', {
-      status: 429,
-      details: {
-        retryAfterSeconds: rate.retryAfterSeconds
-      }
-    })
-  }
-
   const {
     regionId: requestedRegion,
     subregionId: requestedSubregion,
@@ -26,6 +17,36 @@ export async function handleGenerate (context) {
     excludeName,
     excludeNames
   } = readGenerateOptions(context.url)
+
+  if (requestedRegion && !hasRegion(requestedRegion)) {
+    throw new GenerateError('unknown_region', `Unknown region: ${requestedRegion}`, { status: 400 })
+  }
+
+  const clientIp = readClientIp(context.request)
+  let refreshRemaining = Infinity
+  if (forceRefresh) {
+    const refreshRate = await consumeGenerateRateLimit(context.env, clientIp, FORCE_REFRESH_RATE_LIMIT)
+    if (!refreshRate.allowed) {
+      throw new GenerateError('rate_limit', 'Too many cache-refresh requests. Try again in a minute.', {
+        status: 429,
+        details: {
+          retryAfterSeconds: refreshRate.retryAfterSeconds
+        }
+      })
+    }
+    refreshRemaining = refreshRate.remaining
+  }
+
+  const rate = await consumeGenerateRateLimit(context.env, clientIp)
+  if (!rate.allowed) {
+    throw new GenerateError('rate_limit', 'Too many generate requests. Try again in a minute.', {
+      status: 429,
+      details: {
+        retryAfterSeconds: rate.retryAfterSeconds
+      }
+    })
+  }
+
   const regionId = requestedRegion || 'US'
   const seenState = parseSeenCookie(context.request)
   const { clientId, useClientShard } = resolveRequestClientContext(context.request, seenState, requestedClientId)
@@ -64,7 +85,7 @@ export async function handleGenerate (context) {
     profile: result.profile,
     emailEntry: result.emailEntry
   }, 200, {
-    'x-ratelimit-remaining': String(rate.remaining),
+    'x-ratelimit-remaining': String(Math.min(rate.remaining, refreshRemaining)),
     'set-cookie': buildSeenSetCookie(context.request, seenState, result, clientId)
   })
 }

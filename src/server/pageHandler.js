@@ -1,7 +1,7 @@
 import { hasRegion } from '../regions/index.js'
 import { resolveAddressShard } from '../services/address/addressCache.js'
 import { GenerateError } from '../services/address/errors.js'
-import { buildGeneratedResult, readGenerateOptions } from '../services/generateResult.js'
+import { FORCE_REFRESH_RATE_LIMIT, buildGeneratedResult, readGenerateOptions } from '../services/generateResult.js'
 import { readClientIp } from './clientIp.js'
 import { consumeGenerateRateLimit } from './rateLimit.js'
 import { htmlResponse, pageMethodNotAllowed, pageNotFound } from './response.js'
@@ -42,7 +42,19 @@ export async function handlePageRequest (context) {
     return htmlResponse(null, 200)
   }
 
-  const rate = await consumeGenerateRateLimit(context.env, readClientIp(context.request))
+  const clientIp = readClientIp(context.request)
+  if (forceRefresh) {
+    const refreshRate = await consumeGenerateRateLimit(context.env, clientIp, FORCE_REFRESH_RATE_LIMIT)
+    if (!refreshRate.allowed) {
+      return htmlResponse(renderErrorPage({
+        regionId: requestedRegion || 'US',
+        subregionId: requestedSubregion,
+        code: 'rate_limit'
+      }), 429)
+    }
+  }
+
+  const rate = await consumeGenerateRateLimit(context.env, clientIp)
   if (!rate.allowed) {
     return htmlResponse(renderErrorPage({
       regionId: requestedRegion || 'US',

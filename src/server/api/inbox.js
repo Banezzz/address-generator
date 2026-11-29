@@ -1,4 +1,5 @@
 import { GenerateError } from '../../services/address/errors.js'
+import { isValidInboxMessageId } from '../../services/mailTmClient.js'
 import { createTempInbox, getTempInboxMessage, listTempInboxMessages } from '../../services/tempInbox.js'
 import { readClientIp } from '../clientIp.js'
 import { consumeGenerateRateLimit } from '../rateLimit.js'
@@ -42,6 +43,8 @@ export async function handleCreateInbox (context) {
 }
 
 export async function handleListInboxMessages (context) {
+  assertSameOriginInboxRequest(context.request, context.url)
+
   const token = readBearerToken(context.request)
   if (!token) {
     return unauthorized(context.requestId)
@@ -63,8 +66,10 @@ export async function handleListInboxMessages (context) {
 }
 
 export async function handleGetInboxMessage (context) {
+  assertSameOriginInboxRequest(context.request, context.url)
+
   const token = readBearerToken(context.request)
-  const id = context.url.searchParams.get('id') || ''
+  const id = (context.url.searchParams.get('id') || '').trim()
 
   if (!token) {
     return unauthorized(context.requestId)
@@ -72,6 +77,10 @@ export async function handleGetInboxMessage (context) {
 
   if (!id) {
     return badRequest(context.requestId, 'Missing message id')
+  }
+
+  if (!isValidInboxMessageId(id)) {
+    return badRequest(context.requestId, 'Invalid message id')
   }
 
   const rate = await consumeInboxReadRateLimit(context)
@@ -110,28 +119,34 @@ async function consumeInboxReadRateLimit (context) {
 
 function assertSameOriginInboxRequest (request, url) {
   const fetchSite = (request.headers.get('sec-fetch-site') || '').trim().toLowerCase()
-  if (fetchSite === 'cross-site') {
+  if (fetchSite && fetchSite !== 'same-origin') {
     throw new GenerateError('forbidden', 'Cross-origin inbox requests are not allowed.', {
       status: 403
     })
   }
 
   const originHeader = (request.headers.get('origin') || '').trim()
-  if (!originHeader) {
+  if (originHeader) {
+    let parsedOrigin = ''
+    try {
+      parsedOrigin = new URL(originHeader).origin
+    } catch {
+      throw new GenerateError('forbidden', 'Invalid Origin header.', {
+        status: 403
+      })
+    }
+
+    if (parsedOrigin !== url.origin) {
+      throw new GenerateError('forbidden', 'Cross-origin inbox requests are not allowed.', {
+        status: 403
+      })
+    }
+
     return
   }
 
-  let parsedOrigin = ''
-  try {
-    parsedOrigin = new URL(originHeader).origin
-  } catch {
-    throw new GenerateError('forbidden', 'Invalid Origin header.', {
-      status: 403
-    })
-  }
-
-  if (parsedOrigin !== url.origin) {
-    throw new GenerateError('forbidden', 'Cross-origin inbox requests are not allowed.', {
+  if (fetchSite !== 'same-origin') {
+    throw new GenerateError('forbidden', 'Same-origin Origin or Sec-Fetch-Site header is required.', {
       status: 403
     })
   }
