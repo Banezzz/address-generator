@@ -1,6 +1,6 @@
 import { handleApiRequest } from './server/apiRouter.js'
 import { handlePageRequest } from './server/pageHandler.js'
-import { cssResponse, javascriptResponse } from './server/response.js'
+import { cssResponse, javascriptResponse, pageMethodNotAllowed, pageNotFound } from './server/response.js'
 import { runScheduledCacheWarm } from './services/cronWarmer.js'
 import { getAssetManifest } from './ui/assets/manifest.js'
 
@@ -50,15 +50,35 @@ export async function handleRequest (request, { env = {}, ctx = {}, fetchFn = fe
   const assets = getAssetManifest()
 
   if (url.pathname === assets.js.path || url.pathname === '/assets/app.js') {
-    return javascriptResponse(assets.js.body, { immutable: url.pathname === assets.js.path })
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return pageMethodNotAllowed(['GET', 'HEAD'])
+    }
+    return javascriptResponse(assets.js.body, {
+      immutable: url.pathname === assets.js.path,
+      headOnly: request.method === 'HEAD'
+    })
   }
 
   if (url.pathname === assets.css.path || url.pathname === '/assets/app.css') {
-    return cssResponse(assets.css.body, { immutable: url.pathname === assets.css.path })
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return pageMethodNotAllowed(['GET', 'HEAD'])
+    }
+    return cssResponse(assets.css.body, {
+      immutable: url.pathname === assets.css.path,
+      headOnly: request.method === 'HEAD'
+    })
   }
 
   if (url.pathname.startsWith('/api/')) {
     return handleApiRequest(context)
+  }
+
+  if (url.pathname !== '/') {
+    return pageNotFound({ headOnly: request.method === 'HEAD' })
+  }
+
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return pageMethodNotAllowed(['GET', 'HEAD'])
   }
 
   return handlePageRequest(context)

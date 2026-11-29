@@ -4,11 +4,20 @@ import { GenerateError } from '../services/address/errors.js'
 import { buildGeneratedResult, readGenerateOptions } from '../services/generateResult.js'
 import { readClientIp } from './clientIp.js'
 import { consumeGenerateRateLimit } from './rateLimit.js'
-import { htmlResponse } from './response.js'
+import { htmlResponse, pageMethodNotAllowed, pageNotFound } from './response.js'
 import { buildSeenSetCookie, parseSeenCookie, resolveRequestClientContext } from './seenCookie.js'
 import { renderApp, renderErrorPage } from '../ui/template.js'
 
 export async function handlePageRequest (context) {
+  const method = context.request.method
+  if (context.url.pathname !== '/') {
+    return pageNotFound({ headOnly: method === 'HEAD' })
+  }
+
+  if (method !== 'GET' && method !== 'HEAD') {
+    return pageMethodNotAllowed(['GET', 'HEAD'])
+  }
+
   const {
     regionId: requestedRegion,
     subregionId: requestedSubregion,
@@ -20,11 +29,17 @@ export async function handlePageRequest (context) {
   } = readGenerateOptions(context.url)
 
   if (requestedRegion && !hasRegion(requestedRegion)) {
-    return htmlResponse(renderErrorPage({
-      regionId: requestedRegion,
-      subregionId: requestedSubregion,
-      code: 'unknown_region'
-    }), 400)
+    return htmlResponse(method === 'HEAD'
+      ? null
+      : renderErrorPage({
+        regionId: requestedRegion,
+        subregionId: requestedSubregion,
+        code: 'unknown_region'
+      }), 400)
+  }
+
+  if (method === 'HEAD') {
+    return htmlResponse(null, 200)
   }
 
   const rate = await consumeGenerateRateLimit(context.env, readClientIp(context.request))

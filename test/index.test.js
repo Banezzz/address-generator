@@ -194,4 +194,43 @@ describe('handleRequest', () => {
     expect(limitedRes.status).toBe(429)
     expect(limitedBody.error.code).toBe('rate_limit')
   }, 15000)
+
+  it('returns 404 on unknown paths, 405 on unsupported methods, and bodyless 200 on HEAD / without geocoding', async () => {
+    const fetchFn = vi.fn()
+
+    const robotsRes = await handleRequest(new Request('https://example.com/robots.txt'), { fetchFn })
+    expect(robotsRes.status).toBe(404)
+    expect(robotsRes.headers.get('set-cookie')).toBeNull()
+
+    const faviconRes = await handleRequest(new Request('https://example.com/favicon.ico'), { fetchFn })
+    expect(faviconRes.status).toBe(404)
+
+    const postRoot = await handleRequest(new Request('https://example.com/', { method: 'POST' }), { fetchFn })
+    expect(postRoot.status).toBe(405)
+    expect(postRoot.headers.get('allow')).toBe('GET, HEAD')
+    expect(postRoot.headers.get('set-cookie')).toBeNull()
+
+    const headRoot = await handleRequest(new Request('https://example.com/', { method: 'HEAD' }), { fetchFn })
+    expect(headRoot.status).toBe(200)
+    expect(await headRoot.text()).toBe('')
+    expect(headRoot.headers.get('set-cookie')).toBeNull()
+    expect(headRoot.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
+    expect(fetchFn).not.toHaveBeenCalled()
+  })
+
+  it('strips raw upstream bodies and internal error messages from API error JSON', async () => {
+    const upstreamFailFetch = vi.fn().mockResolvedValue(
+      new Response('<html>internal stack trace secret-key-123</html>', { status: 502 })
+    )
+    const upstreamRes = await handleRequest(new Request('https://example.com/api/inbox/messages', {
+      headers: {
+        Authorization: 'Bearer inbox-token',
+        'Sec-Fetch-Site': 'same-origin'
+      }
+    }), { fetchFn: upstreamFailFetch })
+    const upstreamBody = await upstreamRes.json()
+    expect(upstreamRes.status).toBe(502)
+    expect(JSON.stringify(upstreamBody)).not.toContain('secret-key-123')
+    expect(upstreamBody.error.details?.body).toBeUndefined()
+  })
 })

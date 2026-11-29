@@ -130,10 +130,7 @@ export function createHttpClient ({
         code: 'invalid_json',
         service: options.service || 'upstream',
         status: 502,
-        context: options.context,
-        details: {
-          bodyPreview: text.slice(0, 200)
-        }
+        context: options.context
       })
     }
 
@@ -144,7 +141,10 @@ export function createHttpClient ({
 async function buildResponseError (response, { service, context }) {
   const text = await response.text()
   const parsed = text ? tryParseJson(text) : undefined
-  const message = parsed?.detail || parsed?.message || text || `${service} request failed with ${response.status}`
+  const rawReason = String(parsed?.detail || parsed?.message || '').trim()
+  const message = rawReason
+    ? `${service} request failed (${response.status}): ${rawReason.slice(0, 160)}`
+    : `${service} request failed with ${response.status}`
 
   return new HttpError(message, {
     code: 'upstream_error',
@@ -152,7 +152,7 @@ async function buildResponseError (response, { service, context }) {
     status: response.status,
     context,
     details: {
-      body: parsed ?? text
+      upstreamStatus: response.status
     }
   })
 }
