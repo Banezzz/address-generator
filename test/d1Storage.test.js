@@ -4,7 +4,7 @@ import { handleRequest } from '../src/index.js'
 import { resetRateLimitForTests } from '../src/server/rateLimit.js'
 import { resetAddressCacheForTests } from '../src/services/address/addressCache.js'
 import { resetHttpPoliciesForTests } from '../src/services/httpClient.js'
-import { pruneExpiredRateLimitEntries, readStorageJson, writeStorageJson } from '../src/services/storage.js'
+import { pruneExpiredCacheEntries, pruneExpiredRateLimitEntries, readStorageJson, writeStorageJson } from '../src/services/storage.js'
 
 function createSqliteD1Mock ({ precreateSchema = true } = {}) {
   const sqlite = new DatabaseSync(':memory:')
@@ -68,8 +68,14 @@ describe('Cloudflare D1 storage adapter', () => {
     expect(deleted).toBe(1)
     expect(await readStorageJson(env, 'rl:gen:198.51.100.1', { now: now + 61_000 })).toBeNull()
     expect(await readStorageJson(env, 'rl:gen:198.51.100.2', { now: now + 61_000 })).toEqual({ iso1: [now] })
-    // Address cache rows are untouched by rl: range prune
+    // Unexpired address cache rows remain intact
     expect(await readStorageJson(env, 'hits:v3:US:CA', { now: now + 61_000 })).toEqual([{ ok: true }])
+
+    // Expired address cache rows AND remaining expired rl: rows are pruned once past TTL
+    const deletedAllExpired = await pruneExpiredCacheEntries(env, { now: now + 301_000 })
+    expect(deletedAllExpired).toBe(2)
+    const remainingCount = db.sqlite.prepare('SELECT COUNT(*) AS cnt FROM cache_entries').get().cnt
+    expect(remainingCount).toBe(0)
   })
 
   it('serves cached addresses and enforces cross-isolate rate limits via ADDRESS_DB with zero KV binding', async () => {

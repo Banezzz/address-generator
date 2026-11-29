@@ -94,8 +94,32 @@ function createRequestId () {
 
 function logWithRequestId (requestId, level, message, details = {}) {
   const method = console[level] || console.log
-  method(message, {
+  method(JSON.stringify({
+    timestamp: new Date().toISOString(),
+    level,
+    message,
     requestId,
-    ...details
-  })
+    ...serializeLogDetails(details)
+  }))
+}
+
+function serializeLogDetails (details) {
+  if (!details || typeof details !== 'object') {
+    return {}
+  }
+
+  const out = {}
+  for (const [key, value] of Object.entries(details)) {
+    if (value instanceof Error) {
+      out[key] = {
+        name: value.name,
+        message: value.message,
+        ...(value.code ? { code: value.code } : {}),
+        ...(value.status ? { status: value.status } : {})
+      }
+      continue
+    }
+    out[key] = value
+  }
+  return out
 }
