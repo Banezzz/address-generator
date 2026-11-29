@@ -1,5 +1,7 @@
+import { GenerateError } from './address/errors.js'
 import { htmlToPlainText, randomIndex, slugify } from './formatters.js'
 import { createHttpClient } from './httpClient.js'
+import { isValidInboxMessageId } from './mailTmClient.js'
 
 const GUERRILLA_API = 'https://api.guerrillamail.com/ajax.php'
 const GUERRILLA_HEADERS = {
@@ -85,9 +87,14 @@ export function createGuerrillaMailClient ({
   }
 
   async function getMessage (sidToken, messageId) {
+    const safeId = typeof messageId === 'string' ? messageId.trim() : String(messageId ?? '').trim()
+    if (!isValidInboxMessageId(safeId)) {
+      throw new GenerateError('bad_request', 'Invalid message id', { status: 400 })
+    }
+
     const message = await requestApi({
       f: 'fetch_email',
-      email_id: String(messageId),
+      email_id: safeId,
       sid_token: sidToken
     })
 

@@ -50,7 +50,7 @@ export function buildProfile ({
 }
 
 function buildBirthDate (regionId, randomFn = defaultRandom) {
-  const year = 2026 - (22 + randomIndex(27, randomFn))
+  const year = new Date().getUTCFullYear() - (22 + randomIndex(27, randomFn))
   const month = String(1 + randomIndex(12, randomFn)).padStart(2, '0')
   const day = String(1 + randomIndex(28, randomFn)).padStart(2, '0')
   const birthDate = `${year}-${month}-${day}`

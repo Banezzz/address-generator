@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import worker, { handleScheduled } from '../src/index.js'
 import { generateAddress } from '../src/services/address.js'
 import { WARM_POOL_TARGET, readCachedHits, resetAddressCacheForTests, writeCachedHit } from '../src/services/address/addressCache.js'
-import { WARM_TARGETS, runScheduledCacheWarm } from '../src/services/cronWarmer.js'
+import { CRON_INTERVAL_MS, WARM_TARGETS, runScheduledCacheWarm } from '../src/services/cronWarmer.js'
 import { resetHttpPoliciesForTests } from '../src/services/httpClient.js'
 
 const MOCK_BY_SUBREGION = {
@@ -104,7 +104,7 @@ describe('cronWarmer', () => {
     expect(summary.warmed[0]).toMatchObject({ regionId: 'US_TAX_FREE', subregionId: 'OR', shardId: 0 })
 
     const scheduledResult = await handleScheduled(
-      { scheduledTime: 600_000 },
+      { scheduledTime: CRON_INTERVAL_MS },
       {
         env: {},
         fetchFn: () => Promise.resolve(buildMockNominatimResponse('OR', 410)),
@@ -113,6 +113,8 @@ describe('cronWarmer', () => {
         logger: { warn: () => {}, error: () => {} }
       }
     )
+    expect(CRON_INTERVAL_MS).toBe(15 * 60 * 1000)
+    expect(scheduledResult.tick).toBe(1)
     expect(scheduledResult.inspected).toBe(1)
     expect(scheduledResult.warmed).toHaveLength(1)
     expect(typeof worker.scheduled).toBe('function')

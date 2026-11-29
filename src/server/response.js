@@ -24,8 +24,8 @@ export function jsonResponse (payload, status = 200, extraHeaders = {}) {
   })
 }
 
-export function javascriptResponse (source, { immutable = false } = {}) {
-  return new Response(source, {
+export function javascriptResponse (source, { immutable = false, headOnly = false } = {}) {
+  return new Response(headOnly ? null : source, {
     headers: {
       ...getAssetSecurityHeaders(immutable),
       'content-type': 'application/javascript;charset=UTF-8'
@@ -33,11 +33,32 @@ export function javascriptResponse (source, { immutable = false } = {}) {
   })
 }
 
-export function cssResponse (source, { immutable = false } = {}) {
-  return new Response(source, {
+export function cssResponse (source, { immutable = false, headOnly = false } = {}) {
+  return new Response(headOnly ? null : source, {
     headers: {
       ...getAssetSecurityHeaders(immutable),
       'content-type': 'text/css;charset=UTF-8'
+    }
+  })
+}
+
+export function pageNotFound ({ headOnly = false } = {}) {
+  return new Response(headOnly ? null : 'Not Found', {
+    status: 404,
+    headers: {
+      ...getHtmlSecurityHeaders(),
+      'content-type': 'text/plain;charset=UTF-8'
+    }
+  })
+}
+
+export function pageMethodNotAllowed (allowed = ['GET', 'HEAD']) {
+  return new Response('Method Not Allowed', {
+    status: 405,
+    headers: {
+      ...getHtmlSecurityHeaders(),
+      'content-type': 'text/plain;charset=UTF-8',
+      Allow: allowed.join(', ')
     }
   })
 }
@@ -86,22 +107,24 @@ export function unauthorized (requestId, message = 'Missing or invalid Authoriza
 
 export function handleApiError (error, requestId) {
   if (error instanceof GenerateError) {
+    const status = clampStatus(error.status)
     return apiErrorResponse({
       requestId,
-      status: clampStatus(error.status),
+      status,
       code: error.code,
-      message: error.message,
-      details: error.details
+      message: status >= 500 && error.code === 'unknown' ? 'Address generation failed' : error.message,
+      details: sanitizeErrorDetails(error.details)
     })
   }
 
   if (error instanceof HttpError) {
+    const status = clampStatus(error.status)
     return apiErrorResponse({
       requestId,
-      status: clampStatus(error.status),
+      status,
       code: error.code || 'upstream_error',
-      message: error.message,
-      details: error.details
+      message: safeHttpErrorMessage(error),
+      details: sanitizeErrorDetails(error.details)
     })
   }
 
@@ -109,8 +132,34 @@ export function handleApiError (error, requestId) {
     requestId,
     status: 500,
     code: 'internal_error',
-    message: error?.message || 'Internal server error'
+    message: 'Internal server error'
   })
+}
+
+function safeHttpErrorMessage (error) {
+  if (error.code === 'timeout') {
+    return 'Upstream service timed out'
+  }
+  if (error.code === 'queue_overflow') {
+    return 'Service is temporarily busy. Please retry shortly.'
+  }
+  return 'Upstream service request failed'
+}
+
+function sanitizeErrorDetails (details) {
+  if (!details || typeof details !== 'object' || Array.isArray(details)) {
+    return undefined
+  }
+
+  const sanitized = {}
+  for (const [key, value] of Object.entries(details)) {
+    if (key === 'body' || key === 'bodyPreview' || key === 'stack' || key === 'cause') {
+      continue
+    }
+    sanitized[key] = value
+  }
+
+  return Object.keys(sanitized).length > 0 ? sanitized : undefined
 }
 
 export async function readJsonBody (request) {

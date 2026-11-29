@@ -4,6 +4,7 @@ const SCHEMA_SQL = `CREATE TABLE IF NOT EXISTS cache_entries (
   expires_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 ) WITHOUT ROWID`
+const INDEX_SQL = 'CREATE INDEX IF NOT EXISTS idx_cache_entries_expires_at ON cache_entries(expires_at)'
 
 const SELECT_SQL = 'SELECT payload, expires_at FROM cache_entries WHERE cache_key = ?1'
 const UPSERT_SQL = `INSERT INTO cache_entries (cache_key, payload, expires_at, updated_at)
@@ -12,7 +13,7 @@ ON CONFLICT(cache_key) DO UPDATE SET
   payload = excluded.payload,
   expires_at = excluded.expires_at,
   updated_at = excluded.updated_at`
-const PRUNE_RL_SQL = "DELETE FROM cache_entries WHERE cache_key >= 'rl:' AND cache_key < 'rl;' AND expires_at <= ?1"
+const PRUNE_EXPIRED_SQL = 'DELETE FROM cache_entries WHERE expires_at <= ?1'
 
 export function resolveD1Database (env) {
   const candidate = env?.ADDRESS_DB || env?.DB
@@ -87,7 +88,7 @@ export async function writeStorageJson (env, key, value, { ttlSeconds = 60, now 
   return false
 }
 
-export async function pruneExpiredRateLimitEntries (env, { now = Date.now() } = {}) {
+export async function pruneExpiredCacheEntries (env, { now = Date.now() } = {}) {
   const db = resolveD1Database(env)
   if (!db) {
     return 0
@@ -95,12 +96,16 @@ export async function pruneExpiredRateLimitEntries (env, { now = Date.now() } = 
 
   try {
     const result = await runWithSchemaRetry(db, () =>
-      db.prepare(PRUNE_RL_SQL).bind(now).run()
+      db.prepare(PRUNE_EXPIRED_SQL).bind(now).run()
     )
     return Number(result?.meta?.changes || 0)
   } catch {
     return 0
   }
+}
+
+export async function pruneExpiredRateLimitEntries (env, options = {}) {
+  return pruneExpiredCacheEntries(env, options)
 }
 
 async function runWithSchemaRetry (db, operation) {
@@ -111,6 +116,7 @@ async function runWithSchemaRetry (db, operation) {
       throw error
     }
     await db.prepare(SCHEMA_SQL).run()
+    await db.prepare(INDEX_SQL).run()
     return operation()
   }
 }

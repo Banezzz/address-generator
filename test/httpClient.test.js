@@ -110,4 +110,21 @@ describe('httpClient', () => {
     await Promise.all([first, second])
     expect(getPolicyPendingCount('nominatim')).toBe(0)
   })
+
+  it('does not attach raw upstream response bodies to HttpError details', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      detail: 'secret internal detail',
+      token: 'leaked_upstream_secret'
+    }), { status: 422 }))
+    const client = createHttpClient({ fetchFn })
+
+    await expect(client.requestJson('https://example.com/fail', {
+      service: 'mail.tm',
+      retries: 0
+    })).rejects.toSatisfy(error => {
+      expect(error.details).toEqual({ upstreamStatus: 422 })
+      expect(error.details.body).toBeUndefined()
+      return true
+    })
+  })
 })
